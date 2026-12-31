@@ -1,0 +1,15 @@
+{
+  "name": "dragon-expedition",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Convention slot-machine display for a brick-built Orient Expedition display. Free play only.",
+  "scripts": {
+    "start": "node server/server.js",
+    "sim": "node server/simulate.js"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  }
+}

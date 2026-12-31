@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <title>Attendant</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="/admin.css" />
+    <style>
+      #pz {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: flex-start;
+      }
+      #pz > div {
+        flex: 1 1 280px;
+        min-width: 0;
+      }
+      #pi {
+        width: 180px;
+        height: 200px;
+        object-fit: contain;
+        background: #100e12;
+        border-radius: 8px;
+        padding: 8px;
+      }
+      #pz p {
+        margin: 0 0 6px;
+      }
+      .btn {
+        display: inline-block;
+        position: relative;
+        font-weight: 600;
+        border-radius: 8px;
+        padding: 12px 14px;
+        background: #f2b32c;
+        color: #2b1500;
+        margin: 0 6px 8px 0;
+        cursor: pointer;
+      }
+      .btn input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        padding: 0;
+      }
+      .btn:focus-within {
+        outline: 3px solid #fff;
+      }
+      #pm.bad {
+        color: #ff8d7a;
+      }
+      h3 {
+        margin: 0 0 6px;
+        font-size: 1em;
+      }
+      .boards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr));
+        gap: 20px;
+      }
+      .tw {
+        overflow-x: auto;
+        margin-bottom: 10px;
+      }
+      .tw td {
+        white-space: nowrap;
+      }
+      .tw button {
+        font-size: 13px;
+        padding: 7px 9px;
+        margin: 0 4px 0 0;
+      }
+      tr.x {
+        opacity: 0.45;
+        text-decoration: line-through;
+      }
+      tr.won {
+        color: #ffd35a;
+      }
+      .ck {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        cursor: pointer;
+      }
+      .ck input {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        margin: 0;
+      }
+      summary {
+        cursor: pointer;
+        padding: 8px 0;
+      }
+      #ph {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+      #ph > div:last-child {
+        flex: 1 1 300px;
+        min-width: 0;
+      }
+      #qr canvas {
+        width: 180px;
+        height: 180px;
+        image-rendering: pixelated;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="login">
+      <h1>Attendant</h1>
+      <form>
+        <label><span>PIN (shown in the server window)</span><input inputmode="numeric" autocomplete="off" autofocus /></label
+        ><button class="p">Sign in</button>
+        <div class="err"></div>
+      </form>
+    </div>
+    <div id="app">
+      <h1>Attendant</h1>
+      <section id="hp">
+        <h2 style="color: #fff">HAND PAY</h2>
+        <div id="hpt"></div>
+        <b id="hpc"></b>
+        <div class="dim" style="color: #fdd">Match this code to the main screen before handing over the prize.</div>
+        <button class="p" id="clear">Prize handed over - reset game</button>
+      </section>
+      <section>
+        <h2>Status</h2>
+        <div id="st"></div>
+      </section>
+      <section>
+        <h2>High scores</h2>
+        <p class="dim">
+          A ticket's check letters must match the ones on the player's phone. Each phone shows once, with its best ticket. Only finished
+          expeditions count. If nobody claims a high ticket, cancel it and the next one moves up.
+        </p>
+        <div class="boards">
+          <div>
+            <h3>Today</h3>
+            <div class="tw"><table id="bd"></table></div>
+            <button id="rd">Reset today's board</button>
+            <div class="dim" id="sd"></div>
+          </div>
+          <div>
+            <h3>Whole show</h3>
+            <div class="tw"><table id="bs"></table></div>
+            <button id="rs">Reset the whole show</button>
+            <div class="dim" id="ss"></div>
+          </div>
+        </div>
+        <details>
+          <summary>All recent tickets</summary>
+          <div class="tw"><table id="rt"></table></div>
+        </details>
+        <p><button class="g" id="co">Start a new game on the big screen</button><button id="ht">Take the ticket off the screen</button></p>
+      </section>
+      <section>
+        <h2>How the prize is won</h2>
+        <label class="ck"
+          ><input type="radio" name="pm" value="both" /> The Grand jackpot; if nobody hits it, the finished expedition with the most studs
+          at the end of the day</label
+        ><label class="ck"><input type="radio" name="pm" value="ticket" /> Only the highest ticket at the end of the show</label
+        ><label class="ck"
+          ><input type="radio" name="pm" value="jackpot" /> Only the Grand jackpot: fill all 15 places in Hold &amp; Spin</label
+        ><label class="ck"><input type="checkbox" id="ps2" /> Games played on phones count for the boards and the prize</label>
+      </section>
+      <section>
+        <h2>Phones and Wi-Fi</h2>
+        <div id="ph">
+          <div id="qr"></div>
+          <div>
+            <p>Phones on the same network as this PC can play at <code id="pl2"></code>. To keep a copy on your own phone, open <a href="/save.html">/save.html</a> there.</p>
+            <label
+              ><span>Address for the QR codes (leave empty to work it out)</span><input id="pu2" autocomplete="off" inputmode="url"
+            /></label>
+            <div class="two">
+              <label
+                ><span>Wi-Fi name for visitors (adds a join code on screen)</span><input id="wn" maxlength="32" autocomplete="off" /></label
+              ><label
+                ><span>Wi-Fi password (everybody can see it in the code)</span><input id="wp" maxlength="63" autocomplete="off"
+              /></label>
+            </div>
+            <button class="p" id="nsave">Save</button
+            ><label class="ck" style="margin-top: 12px"
+              ><input type="checkbox" id="lk" /> Lock the big screen to the main screen and button deck connected right now</label
+            >
+            <div class="dim">
+              Turn this on at a show. Otherwise anyone on the Wi-Fi who guesses the deck's address can press its buttons.
+            </div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2>Prizes and odds</h2>
+        <div class="two">
+          <label><span>Grand prizes left to give away</span><input id="gl" type="number" min="0" max="99" /></label
+          ><label><span>Prize name on screen</span><input id="pn" maxlength="40" /></label
+          ><label><span>Grand: 1 in how many spins</span><input id="og" type="number" min="20" /></label
+          ><label><span>Hold &amp; Spin: 1 in</span><input id="oh" type="number" min="5" /></label
+          ><label><span>Free games: 1 in</span><input id="of" type="number" min="5" /></label
+          ><label
+            ><span>Card factors (luck, speed, strength) last this many spins (0 = off)</span
+            ><input id="ps" type="number" min="0" max="100" /></label
+          ><label
+            ><span>&quot;Luck has arrived&quot; after this many spins without a win (0 = off)</span
+            ><input id="la" type="number" min="0" max="200" /></label
+          ><label style="grid-column: 1/-1"
+            ><span
+              >Treasure wheel: 12 amounts in thousands of studs, clockwise, with spaces between (empty = no wheel, everybody starts with the
+              same)</span
+            ><input id="wh"
+          /></label>
+        </div>
+        <div class="dim" id="est"></div>
+        <p><button class="p" id="save">Save</button></p>
+      </section>
+      <section>
+        <h2>Grand prize picture</h2>
+        <div id="pz">
+          <img id="pi" alt="Current prize picture" />
+          <div>
+            <p>
+              <label class="btn">Upload a picture<input id="pf" type="file" accept="image/*" /></label
+              ><button id="pr">Remove picture</button>
+            </p>
+            <form id="pl">
+              <label
+                ><span>Or paste a link to a picture</span
+                ><input id="pu" type="url" inputmode="url" placeholder="https://" autocomplete="off" /></label
+              ><button>Use this link</button>
+            </form>
+            <div id="pm" class="dim" role="status">
+              The change shows on every screen right away. The picture is saved on this PC, so it works without internet.
+            </div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2>Demo (no prize, no studs)</h2>
+        <button data-f="big">Big win</button><button data-f="hold">Hold &amp; Spin</button><button data-f="free">Free games</button
+        ><button data-f="luck">Luck has arrived</button><button data-f="grand">Grand jackpot</button>
+        <div class="dim">Demo a Grand to rehearse the hand pay. It never alerts your phone or uses up a prize.</div>
+      </section>
+      <section>
+        <h2>Phone alerts</h2>
+        <p>Install the free <b>ntfy</b> app, then subscribe to this topic:</p>
+        <p><code id="topic"></code></p>
+        <p class="dim">Keep it private. Anyone who knows it can read or send alerts.</p>
+        <button class="g" id="test">Send test alert</button><span id="push" class="dim"></span>
+      </section>
+      <section>
+        <h2>Grand winners</h2>
+        <table id="wins"></table>
+      </section>
+    </div>
+    <script type="module">
+      import { $, comma } from '/js/core.js';
+      import { qrCanvas } from '/js/qr.js';
+      import { signIn } from '/js/login.js';
+      let a = null,
+        dirty = false,
+        was = false,
+        ac,
+        ring;
+      const net = signIn({
+        admin: (m) => {
+          a = m;
+          draw();
+        },
+      });
+      const load = async () => {
+        ac ||= new AudioContext();
+        ac.resume();
+        ring ||= await ac.decodeAudioData(await (await fetch('/audio/fx/bikebell.wav')).arrayBuffer());
+      };
+      const beep = () => {
+        load()
+          .then(() => {
+            for (let i = 0; i < 4; i++) {
+              const s = ac.createBufferSource();
+              s.buffer = ring;
+              s.connect(ac.destination);
+              s.start(ac.currentTime + i * 0.55);
+            }
+          })
+          .catch(() => {});
+        navigator.vibrate?.([400, 100, 400, 100, 800]);
+      };
+      addEventListener('pointerdown', () => load().catch(() => {}), { once: true });
+      function draw() {
+        const h = a.handpay;
+        $('#hp').style.display = h ? 'block' : 'none';
+        if (h) {
+          $('#hpc').textContent = h.code;
+          $('#hpt').textContent = h.prize + (h.demo ? ' (DEMO - no prize)' : '');
+          if (!was) beep();
+        }
+        was = !!h;
+        $('#st').textContent =
+          `Main screen: ${a.screens.display ? 'connected' : 'NOT CONNECTED'}. Button deck: ${a.screens.deck ? 'connected' : 'NOT CONNECTED'}. ${a.stats.spins} spins, ${a.stats.features} features, ${a.stats.grands} grands.`;
+        if (!dirty) {
+          $('#gl').value = a.grandLeft;
+          $('#pn').value = a.prize;
+          $('#og').value = a.odds.grandOneIn;
+          $('#oh').value = a.odds.holdOneIn;
+          $('#of').value = a.odds.freeOneIn;
+          $('#la').value = a.luckAfter;
+          $('#ps').value = a.powerSpins;
+          $('#wh').value = a.wheel.map((v) => v / 1000).join(' ');
+          est();
+        }
+        $('#pi').style.visibility = a.prizeImage ? 'visible' : 'hidden';
+        $('#pr').disabled = !a.prizeImage;
+        if (a.prizeImage && $('#pi').getAttribute('src') !== a.prizeImage) $('#pi').src = a.prizeImage;
+        scoresUI();
+        $('#topic').textContent = a.ntfy.topic;
+        $('#push').textContent = a.lastPush
+          ? a.lastPush.ok
+            ? 'Last alert sent.'
+            : `Last alert FAILED: ${a.lastPush.detail}. Is this PC online?`
+          : '';
+        const t = $('#wins');
+        t.textContent = '';
+        if (!a.wins.length) t.insertRow().insertCell().textContent = 'None yet.';
+        for (const w of a.wins) {
+          const r = t.insertRow();
+          for (const x of [new Date(w.at).toLocaleString(), w.code, w.prize, w.paid ? 'Handed over' : 'Waiting'])
+            r.insertCell().textContent = x;
+        }
+      }
+      const act = (label, fn, cls) => {
+        const b = document.createElement('button');
+        b.textContent = label;
+        if (cls) b.className = cls;
+        b.onclick = fn;
+        return b;
+      };
+      let shown = '',
+        netDirty = false;
+      function scoresUI() {
+        const S = a.scores,
+          when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+        for (const r of document.querySelectorAll('[name=pm]')) r.checked = r.value === a.prizeMode;
+        $('#ps2').checked = a.phoneScores;
+        $('#lk').checked = a.locked;
+        $('#ht').disabled = a.ticket === null;
+        if (!netDirty) {
+          $('#pu2').value = a.publicUrl;
+          $('#wn').value = a.wifi.name;
+          $('#wp').value = a.wifi.pass;
+        }
+        $('#pu2').placeholder = a.baseUrl;
+        const u = a.baseUrl + '/play';
+        if ($('#pl2').textContent !== u) {
+          $('#pl2').textContent = u;
+          $('#qr').replaceChildren(qrCanvas(u, 360));
+        }
+        $('#sd').textContent = 'Counting since ' + when(S.dayStart);
+        $('#ss').textContent = `Counting since ${when(S.showStart)}. ${S.tickets} tickets and ${S.phones} phones logged.`;
+        const k = JSON.stringify([S.day, S.show, S.recent]);
+        if (k === shown) return;
+        shown = k; // leave the buttons alone while nothing changed
+        const fill = (id, list, place) => {
+          const t = $(id);
+          t.textContent = '';
+          if (!list.length) {
+            t.insertRow().insertCell().textContent = 'No tickets yet.';
+            return;
+          }
+          list.forEach((x, i) => {
+            const r = t.insertRow();
+            r.className = x.void ? 'x' : x.won ? 'won' : '';
+            const who = x.phone ? `${x.name} (${x.phone.device} ${x.phone.no})` : 'Not scanned yet';
+            for (const v of [
+              ...(place ? [i + 1] : []),
+              comma(x.value),
+              who,
+              `#${x.n} \u00b7 ${x.check}`,
+              (x.from === 'big' ? 'Big screen' : 'Phone') + (x.done ? '' : ', does not count'),
+              when(x.at),
+            ])
+              r.insertCell().textContent = v;
+            const c = r.insertCell();
+            c.append(
+              act(
+                x.won ? 'Undo prize' : 'Give prize',
+                () =>
+                  (x.won || confirm(`Give the prize to ${x.name}? Ticket ${x.n}, check ${x.check}. The signs will say AWARDED.`)) &&
+                  net.send({ t: 'givePrize', n: x.n }),
+                x.won ? '' : 'p',
+              ),
+            );
+            if (!x.phone && !x.void) c.append(act('Show QR', () => net.send({ t: 'showTicket', n: x.n })));
+            if (x.phone?.named) c.append(act('Remove name', () => net.send({ t: 'clearName', n: x.n })));
+            c.append(act(x.void ? 'Restore' : 'Cancel ticket', () => net.send({ t: 'voidTicket', n: x.n })));
+          });
+        };
+        fill('#bd', S.day, true);
+        fill('#bs', S.show, true);
+        fill('#rt', S.recent);
+      }
+      const est = () => {
+        const g = +$('#og').value;
+        $('#est').textContent = g
+          ? `At about 6 spins a minute of steady play, expect a Grand roughly every ${(g / 360).toFixed(1)} hours. It's random, so it can come much sooner or later.`
+          : '';
+      };
+      for (const i of ['gl', 'pn', 'og', 'oh', 'of', 'la', 'ps'])
+        $('#' + i).addEventListener('input', () => {
+          dirty = true;
+          est();
+        });
+      $('#save').onclick = () => {
+        const wheel = ($('#wh').value.match(/[\d.]+/g) || []).map((v) => Math.round(v * 1000));
+        if ((wheel.length && wheel.length !== 12) || wheel.some((v) => !(v >= 1000)))
+          return alert(`The wheel needs 12 amounts of at least 1. There are ${wheel.length} now.`);
+        dirty = false;
+        net.send({
+          t: 'settings',
+          wheel,
+          grandLeft: +$('#gl').value,
+          prize: $('#pn').value,
+          luckAfter: +$('#la').value,
+          powerSpins: +$('#ps').value,
+          odds: { grandOneIn: +$('#og').value, holdOneIn: +$('#oh').value, freeOneIn: +$('#of').value },
+        });
+      };
+      $('#rd').onclick = () => confirm("Start today's board again? The show board keeps its scores.") && net.send({ t: 'resetDay' });
+      $('#rs').onclick = () =>
+        confirm('Start both boards again, and put the prize back up? Old tickets stay in the list, but no longer count.') &&
+        net.send({ t: 'resetShow' });
+      $('#co').onclick = () => confirm('Start over? The expedition on the big screen ends without a ticket.') && net.send({ t: 'newGame' });
+      $('#ht').onclick = () => net.send({ t: 'hideTicket' });
+      $('#lk').onchange = () => net.send({ t: 'lockScreens', on: $('#lk').checked });
+      document.querySelectorAll('[name=pm]').forEach((r) => {
+        r.onchange = () => net.send({ t: 'settings', prizeMode: r.value });
+      });
+      $('#ps2').onchange = () => net.send({ t: 'settings', phoneScores: $('#ps2').checked });
+      for (const i of ['#pu2', '#wn', '#wp'])
+        $(i).oninput = () => {
+          netDirty = true;
+        };
+      $('#nsave').onclick = () => {
+        netDirty = false;
+        net.send({ t: 'settings', publicUrl: $('#pu2').value, wifi: { name: $('#wn').value, pass: $('#wp').value } });
+      };
+      // Prize picture: shrink photos in the browser first, so tablets stay quick
+      const note = (t, bad) => {
+        $('#pm').textContent = t;
+        $('#pm').classList.toggle('bad', !!bad);
+      };
+      async function sendPic(body, type, done) {
+        note('Saving...');
+        try {
+          const r = await fetch('/api/prize-image', { method: 'POST', headers: { 'Content-Type': type, 'X-Key': a.uploadKey }, body }),
+            j = await r.json();
+          if (!r.ok) throw new Error(j.error);
+          note(done);
+          return true;
+        } catch (e) {
+          note(e instanceof TypeError ? 'Could not reach the game server.' : e.message, true);
+        }
+      }
+      async function shrink(f) {
+        const url = URL.createObjectURL(f);
+        try {
+          const im = new Image();
+          im.src = url;
+          await im.decode();
+          const k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight)),
+            c = document.createElement('canvas');
+          c.width = Math.round(im.naturalWidth * k);
+          c.height = Math.round(im.naturalHeight * k);
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          return await new Promise((r) => c.toBlob(r, /jpe?g|hei/i.test(f.type) ? 'image/jpeg' : 'image/webp', 0.88));
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      $('#pf').onchange = async () => {
+        const f = $('#pf').files[0];
+        if (!f) return;
+        $('#pf').value = '';
+        let b;
+        try {
+          b = await shrink(f);
+        } catch {}
+        if (!b) return note('This device cannot open that file as a picture. Use PNG, JPG or WEBP.', true);
+        sendPic(b, b.type, 'Picture saved.');
+      };
+      $('#pl').onsubmit = async (e) => {
+        e.preventDefault();
+        const link = $('#pu').value.trim();
+        if (link && (await sendPic(JSON.stringify({ link }), 'application/json', 'Picture saved from the link.'))) $('#pu').value = '';
+      };
+      $('#pr').onclick = () =>
+        sendPic(JSON.stringify({ remove: true }), 'application/json', 'Picture removed. The screens show only the name.');
+      $('#clear').onclick = () => net.send({ t: 'clearHandpay' });
+      $('#test').onclick = () => {
+        $('#push').textContent = 'Sending...';
+        net.send({ t: 'testPush' });
+      };
+      document.querySelectorAll('[data-f]').forEach((b) => {
+        b.onclick = () => net.send({ t: 'force', kind: b.dataset.f });
+      });
+    </script>
+  </body>
+</html>

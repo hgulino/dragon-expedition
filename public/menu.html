@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Orient Expedition: rules, payouts and story</title>
+    <style>
+      @font-face {
+        font-family: Label;
+        src: url(/art/fonts/label.ttf);
+        font-weight: 400 900;
+        font-display: block;
+      }
+      @font-face {
+        font-family: Title;
+        src: url(/art/fonts/title.ttf);
+        font-weight: 400 900;
+        font-display: block;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html {
+        font-size: clamp(16px, 2.35vmin, 30px);
+      }
+      body {
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        background: #e9cf9a;
+        color: #3a1408;
+        font-family: Label, 'Helvetica Neue', Arial, sans-serif;
+        font-weight: 700;
+        line-height: 1.4;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.8rem 1.2rem;
+        background: #3b0508;
+      }
+      header .logos {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex: none;
+      }
+      header img {
+        height: 4.2rem;
+        display: block;
+      }
+      header .logos img + img {
+        height: 3.7rem;
+      }
+      nav {
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.6rem;
+      }
+      nav button {
+        font:
+          400 1.5rem/1.1 Title,
+          Label,
+          sans-serif;
+        letter-spacing: 0.04em;
+        min-height: 3.4rem;
+        padding: 0.5rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: #7a1c10;
+        color: #ffe9b8;
+        box-shadow: inset 0 -0.25rem 0 #0005;
+      }
+      nav button[aria-selected='true'] {
+        background: #ffcf3c;
+        color: #5d0a08;
+      }
+      nav button:focus-visible {
+        outline: 0.2rem solid #fff;
+      }
+      main {
+        flex: 1;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        padding: 1.2rem;
+      }
+      section {
+        max-width: 62rem;
+        margin: auto;
+      }
+      section[hidden] {
+        display: none;
+      }
+      h2 {
+        font:
+          400 1.9rem/1.1 Title,
+          Label,
+          sans-serif;
+        letter-spacing: 0.03em;
+        color: #a3171d;
+        margin: 1.6rem 0 0.6rem;
+      }
+      h2:first-child {
+        margin-top: 0;
+      }
+      p + p {
+        margin-top: 0.6rem;
+      }
+      p + .step,
+      p + .stop {
+        margin-top: 0.8rem;
+      }
+      .step {
+        display: grid;
+        grid-template-columns: 5rem 1fr;
+        gap: 1rem;
+        align-items: center;
+        padding: 0.8rem 0;
+        border-top: 0.12rem dashed #b8451f;
+      }
+      .step img {
+        width: 5rem;
+        height: 5rem;
+        object-fit: contain;
+      }
+      .step h3 {
+        font-size: 1.2rem;
+        color: #7a1c10;
+      }
+      .pays {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+        gap: 0.6rem;
+      }
+      .pay {
+        display: grid;
+        grid-template-columns: 5rem 1fr;
+        gap: 0.8rem;
+        align-items: center;
+        background: #f8e8c4;
+        border: 0.12rem solid #c4934a;
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+      }
+      .pay img {
+        width: 5rem;
+        height: 5rem;
+        object-fit: contain;
+      }
+      .pay table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .pay caption {
+        text-align: left;
+        color: #7a1c10;
+      }
+      .pay td {
+        padding: 0;
+      }
+      .pay td + td {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .jps {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.6rem;
+      }
+      .jps div {
+        color: #fff;
+        border-radius: 0.5rem;
+        padding: 0.6rem;
+        text-align: center;
+        line-height: 1.2;
+      }
+      .jps i {
+        font-style: normal;
+        display: block;
+      }
+      .jps b {
+        font-size: 1.4rem;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      figure.prize {
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        background: #f8e8c4;
+        border: 0.12rem solid #c4934a;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 0.6rem;
+      }
+      figure.prize img {
+        height: 13rem;
+        max-width: 50%;
+        object-fit: contain;
+      }
+      figure.prize figcaption {
+        font:
+          400 1.9rem/1.15 Title,
+          Label,
+          sans-serif;
+        color: #a3171d;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      figure.prize small {
+        margin-top: 0.5rem;
+        font:
+          700 1rem/1.35 Label,
+          Arial,
+          sans-serif;
+      }
+      .lines {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+        gap: 0.5rem;
+      }
+      .lines div {
+        text-align: center;
+        font-size: 0.9rem;
+      }
+      .lines svg {
+        display: block;
+        width: 100%;
+        background: #f8e8c4;
+        border-radius: 0.25rem;
+      }
+      .stop {
+        display: grid;
+        grid-template-columns: 6.5rem 1fr;
+        gap: 1.1rem;
+        padding: 1rem 0;
+        border-top: 0.12rem dashed #b8451f;
+        align-items: start;
+      }
+      .stop > img,
+      .stop > span {
+        width: 6.5rem;
+        aspect-ratio: 0.65;
+        border-radius: 0.5rem;
+        object-fit: cover;
+      }
+      .stop > span {
+        background: #14100e;
+        border: 0.3rem solid #2c2420;
+        color: #c4934a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 400 3rem Title;
+      }
+      .stop h3 {
+        font-size: 1.3rem;
+        color: #7a1c10;
+      }
+      .stop em {
+        font-style: normal;
+        color: #fff;
+        background: #1c6a38;
+        border-radius: 0.25rem;
+        padding: 0.1rem 0.5rem;
+        margin-left: 0.4rem;
+        font-size: 0.95rem;
+        white-space: nowrap;
+      }
+      .stop.here em {
+        background: #a3171d;
+      }
+      .got {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin-top: 0.5rem;
+        color: #1c5a30;
+      }
+      .got img {
+        width: 2.8rem;
+        height: 2.8rem;
+        object-fit: contain;
+      }
+      .end {
+        border-top: 0.12rem dashed #b8451f;
+        padding-top: 1rem;
+      }
+      small {
+        display: block;
+        margin-top: 2rem;
+        font-size: 0.85rem;
+        color: #6a4326;
+      }
+      @media (max-width: 700px), (orientation: portrait) {
+        header {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        header .logos {
+          justify-content: center;
+        }
+        .jps {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .tops {
+        border-collapse: collapse;
+        margin: 0.5rem 0 1rem;
+      }
+      .tops td {
+        padding: 0.25rem 1.4rem 0.25rem 0;
+        border-bottom: 1px dashed #b8451f;
+      }
+      .tops td + td {
+        text-align: right;
+        padding-right: 0;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logos"><img src="/art/lego.svg" alt="LEGO" /><img src="/art/logo.png" alt="Orient Expedition" /></div>
+      <nav role="tablist">
+        <button role="tab" data-t="rules">RULES</button><button role="tab" data-t="pays">PAYOUTS</button
+        ><button role="tab" data-t="story">THE STORY</button>
+      </nav>
+    </header>
+    <main>
+      <section id="rules"></section>
+      <section id="pays" hidden></section>
+      <section id="story" hidden></section>
+    </main>
+    <script type="module">
+      import { mine, tell, load, asset } from '/js/core.js';
+      import { REGIONS } from '/js/regions.js';
+      import { STORY, NAMES } from '/js/story.js';
+      const $ = (s) => document.querySelector(s),
+        n = (x) => Math.round(x).toLocaleString('en-US'),
+        pic = (f) => `<img src="${asset(`/art/menu/${f}.webp`)}" alt="">`,
+        esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
+        title = (t) =>
+          t
+            .toLowerCase()
+            .replace(/(^|[\s-])\w/g, (c) => c.toUpperCase())
+            .replace(/ Of /g, ' of ');
+      const show = (t) => {
+        for (const s of document.querySelectorAll('section')) s.hidden = s.id !== t;
+        for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.t === t);
+        $('main').scrollTop = 0;
+      };
+      for (const b of document.querySelectorAll('nav button')) b.onclick = () => show(b.dataset.t);
+      // tell the screen around this page that someone is still reading
+      const alive = () => parent !== window && tell(parent, 'menu-alive');
+      for (const e of ['pointerdown', 'keydown']) addEventListener(e, alive);
+      $('main').addEventListener('scroll', alive, { passive: true });
+      show('rules');
+      const legal =
+        '<small>Unofficial fan-made game. Studs are play money with no cash value. Not sponsored, authorized or endorsed by the LEGO Group. LEGO&reg;, the LEGO logo and Orient Expedition belong to the LEGO Group. &copy;2026 The LEGO Group.</small>';
+      try {
+        // Every number comes from the running game, so this page always tells the truth.
+        const I = await (await load('/api/info', mine)).json(),
+          s = I.state,
+          R = REGIONS[s.region],
+          r = s.region,
+          each = s.bet.mult * s.bet.denom,
+          who = R.card.name.join(' '),
+          step = (img, h, t) => `<div class="step">${pic(img)}<div><h3>${h}</h3><p>${t}</p></div></div>`,
+          P = s.power;
+        const after = I.luckAfter ? Math.max(3, I.luckAfter - (P ? P[1].now : 0)) : 0;
+        $('#rules').innerHTML =
+          `<h2>How to play</h2><p>It's free. Pick your studs and lines on the button deck, then press SPIN or a multiplier.</p><p>Three or more matching symbols in a row, starting from the left reel, win on every line you play.</p><h2>What to look for</h2>` +
+          step(
+            'dragon',
+            'The Golden Dragon is wild',
+            'It stands in for any symbol except treasure chests and BONUS. It appears on reels 2 to 5.',
+          ) +
+          step(
+            r + '-orb',
+            '6 treasure chests: Hold &amp; Spin',
+            `The chests lock in place and you get 3 spins. Every new chest locks too and puts you back to 3. When your last spin lands nothing, ${who} throws in more chests and you are back to 3, until two places are left. After that, a pound on the reels doubles some of them. At the end you win what is in every chest.${s.jackpots.grand ? ' Fill all 15 places to win the GRAND.' : ''}`,
+          ) +
+          step(
+            'gate',
+            `3 BONUS symbols: ${I.freeGames} free games`,
+            'The three middle reels join into one giant symbol. A giant BONUS adds 3 more games, and a giant chest starts Hold &amp; Spin.',
+          ) +
+          (after
+            ? step(
+                'loot' + r,
+                'Luck has arrived',
+                `${after} spins without a real win and the tables turn: ${NAMES[R.skins.explorer]} chases ${who} across the reels. The reels stop one symbol short of a bonus, and one hard landing knocks the missing symbol in. ${s.jackpots.grand ? 'This bonus can fill your stud count, but not win the GRAND.' : ''}`,
+              )
+            : '') +
+          (P
+            ? `<h2>The numbers on ${who}'s card</h2><p>They switch on for ${P[0].of} spins when the card flips. When an icon lands on the reels, its spins start again. Treasures you have found add 1 each and stay on. Each one helps your ordinary spins, and does something special in the big moments. They never change the odds of the GRAND.</p>` +
+              step(
+                'factor0',
+                `Luck: +${P[0].now} now`,
+                `Each point is a ${n(I.luckEach * 100)}% chance that a losing spin is dealt again as a winner. <b>Wager Saver:</b> each point also makes your chance ${n(I.saverEach * 100)}% better, so 50% is now ${Math.round(Math.min(95, 50 * (1 + I.saverEach * P[0].now)))}%.`,
+              ) +
+              step(
+                'factor1',
+                `Speed: +${P[1].now} now`,
+                `Each point brings "Luck has arrived" one spin sooner. <b>Free games:</b> every ${I.speedPer} points add one more game: now +${Math.floor(P[1].now / I.speedPer)}.`,
+              ) +
+              step(
+                'factor2',
+                `Strength: +${P[2].now} now`,
+                `Each point makes line wins ${n(I.strengthEach * 100)}% bigger. <b>Hold &amp; Spin:</b> every ${I.strengthPer} points double one chest before you start: now ${Math.floor(P[2].now / I.strengthPer)}.`,
+              )
+            : '') +
+          `<h2>One expedition, one ticket</h2><p>Everybody starts at the first stop${s.wheel?.length ? `, with a spin of the treasure wheel for ${n(Math.min(...s.wheel))} to ${n(Math.max(...s.wheel))} studs` : ` with ${n(s.startingCredits)} studs`}. Finish a bonus at all six stops, spin the wheel once more for 5 to 15 free spins at the celebration, and the studs you have then become your ticket. Scan its QR code with your phone to put your name on the board. The next expedition starts once it has been scanned.</p><p>Run out of studs and the expedition is over. You start again at the first stop, without a ticket.</p><p><b>Wager Saver:</b> too few studs left for your bet? Pick a smaller bet, or risk it all. The chance to win a full spin is your studs divided by the bet${P ? ', and Luck makes it better' : ''}.</p><h2>How much you can bet</h2><p>Bet as you like, with any studs at any stop. Bigger bets win more, and empty your purse faster.</p><p>The button deck marks each bet for the studs you have now. We play thousands of whole expeditions with these odds and see how fast the purse grows.${s.advice ? ` Right now the best bet is <b>${n(s.advice.best.total)} studs</b> a spin.` : ''} <b>Too safe</b> and <b>too risky</b> bets reach less than half of that growth: tiny bets hardly add up, and huge ones lose it all in one bad streak. It is advice, not a promise. Every spin is still luck.</p>` +
+          `<h2>Travelling on</h2><p>Finish a bonus and you take that place's treasure and move to the next stop on the trail. There are six.</p>` +
+          legal;
+        const J = [
+          [s.sign.label, s.prizeGone ? 'Awarded!' : esc(s.prize), '#a3171d'],
+          ['MAJOR', n(s.jackpots.major), '#7a2aa8'],
+          ['MINOR', n(s.jackpots.minor), '#1261b5'],
+          ['MINI', n(s.jackpots.mini), '#1c6a38'],
+        ];
+        $('#pays').innerHTML =
+          `<h2>Jackpots</h2>${!s.prizeGone && s.prizeImage ? `<figure class="prize"><img src="${esc(asset(s.prizeImage))}" alt=""><figcaption>${esc(s.prize)}<small>The real prize. Yours to keep.</small></figcaption></figure>` : ''}<div class="jps">${J.map(([a, b, c]) => `<div style="background:${c}"><i>${a}</i><b>${b}</b></div>`).join('')}</div><p style="margin-top:.6rem">MAJOR, MINOR and MINI are treasure chests with their name on. ${s.prizeGone ? 'The prize has been won. Congratulations to the winner!' : !s.prizeHere ? 'The real prize is won on the big screen. This game is for fun.' : s.prizeMode === 'both' ? 'Fill all 15 places in Hold &amp; Spin on the big screen and the GRAND prize is yours on the spot. If nobody hits it, whoever finishes the expedition with the most studs that day wins it, so scan your ticket at the end.' : s.prizeMode === 'ticket' ? 'The prize goes to whoever finishes the expedition with the most studs, so scan your ticket at the end.' : 'The GRAND is a real prize: fill all 15 places in Hold &amp; Spin, stay by the machine, and the builder brings it to you.'}</p>` +
+          `<h2>Line wins at your bet</h2><p style="margin-bottom:.6rem">Studs for 3, 4 or 5 in a row on one line, at ${n(each)} studs a line. Your total bet is ${n(s.bet.total)}.${P?.[2].now ? ` Strength now adds ${n(P[2].now * I.strengthEach * 100)}% on top.` : ''}</p><div class="pays">` +
+          ['emperor', 'explorer', 'sword', 'shield', 'helmet', 'A', 'K', 'Q', 'J']
+            .map(
+              (k) =>
+                `<div class="pay">${pic(r + '-' + k)}<table><caption>${NAMES[R.skins[k]] || k}</caption>${[2, 1, 0].map((i) => `<tr><td>${i + 3} in a row</td><td>${n(I.pays[k][i] * each)}</td></tr>`).join('')}</table></div>`,
+            )
+            .join('') +
+          `</div><h2>Treasure chests</h2><p>Each chest holds ${n(s.bet.total * I.pearls[0])} to ${n(s.bet.total * I.pearls[1])} studs at your bet, or a jackpot name.</p><h2>Your ${s.bet.lines} lines</h2><div class="lines">` +
+          I.lines
+            .slice(0, s.bet.lines)
+            .map(
+              (p, i) =>
+                `<div><svg viewBox="0 0 50 30">${p.map((row, c) => [0, 1, 2].map((q) => `<rect x="${c * 10 + 1}" y="${q * 10 + 1}" width="8" height="8" rx="1" fill="${q === row ? '#c4281a' : '#dcc08c'}"/>`).join('')).join('')}</svg>${i + 1}</div>`,
+            )
+            .join('') +
+          '</div>' +
+          legal;
+        $('#story').innerHTML =
+          `<h2>The quest for the Golden Dragon</h2><p>${STORY.start}</p>` +
+          REGIONS.map((q, i) => {
+            const done = i < r,
+              here = i === r,
+              t = STORY.places[q.id];
+            return `<div class="stop${here ? ' here' : ''}">${done || here ? pic('cards' + i) : '<span>?</span>'}<div><h3>${i + 1}. ${title(q.name).replace("'S", "'s")}${done ? '<em>DONE</em>' : here ? '<em>YOU ARE HERE</em>' : ''}</h3><p>${done ? t.done : here ? t.now : `Somewhere in ${q.land === 'Himalayas' ? 'the Himalayas' : q.land}. This expedition has not got there yet.`}</p>${done ? `<div class="got">${pic('loot' + i)}<span>${title(q.loot.name)} found</span></div>` : ''}</div></div>`;
+          }).join('') +
+          `<p class="end">${STORY.end}</p>` +
+          legal;
+      } catch {
+        $('#rules').innerHTML =
+          $('#pays').innerHTML =
+          $('#story').innerHTML =
+            '<p>The game is not answering. Go back and open the menu again.</p>';
+      }
+    </script>
+  </body>
+</html>

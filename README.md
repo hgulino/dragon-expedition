@@ -1,0 +1,302 @@
+# Orient Expedition slot machine
+
+A free-play slot machine for a convention table. One screen shows the dragon and reels, a second is the
+button deck, and your phone is the attendant.
+
+## Start it
+
+1. Double-click `Start.bat`. If Windows Firewall asks, allow **Private** networks. Leave the window open.
+2. The window prints an address such as `http://192.168.1.20:8080`. Put every device on the same Wi-Fi and open it.
+3. Choose **Main screen** on one tablet (tap it once to start sound) and **Button deck** on the other.
+4. On your phone choose **Attendant** and enter the PIN from the window.
+
+Quick test on one PC: open the main screen and the deck in two separate, visible windows. Space bar also spins.
+
+## Playing on a phone
+
+1. Start `Start.bat` and leave its window open. This PC is the host; nothing goes on the internet.
+2. Connect the phone to the same network as the PC.
+3. Open the address the window prints with `/play` on the end, such as `http://192.168.1.20:8080/play`, or scan the SCAN TO PLAY code on the main screen.
+
+The reels are on top and the buttons underneath. Each phone has its own game and its own studs; it never touches the big screen's game.
+
+At a show, a small travel router is the most reliable. Windows' Mobile hotspot also works but takes 8 devices at most. Type the Wi-Fi name and password on
+the Attendant page and the screens show a "join the Wi-Fi" code next to the play code. Use a guest network: everybody can read that password.
+A phone may warn that this Wi-Fi has no internet; choose to stay connected.
+
+### On your own phone, without a PC or internet
+
+The whole game also exists as one file, `public/offline.html` (68 MB). It has the reels, all animations, bonuses, places and sounds, but no tickets, high scores or prize.
+
+- **Over Wi-Fi:** with `Start.bat` running, open the printed address with `/save.html` on the end on the phone and tap **SAVE TO THIS PHONE**. Then open it from Chrome's Downloads.
+- **By cable or cloud:** copy `public/offline.html` to the phone's Download folder and open it with Chrome.
+
+**SHOW ME** at the top plays any bonus or scene and jumps to any place. The file does not update by itself: after changing the game run
+`runtime\node.exe tools\offline-build.mjs` and save it again. It holds the odds, wheel, prize name, prize picture and tuning of that moment, never the PIN,
+the alert topic or the Wi-Fi password.
+
+## One expedition, one ticket
+
+Every player starts at stop 1 with a spin of the treasure wheel, which gives 100,000 to 1,000,000 studs (twelve equal slices; change the amounts on the Attendant
+page, or empty the box for a fixed start). Finish a bonus at all six stops and, after the finale, the studs that are left become a ticket with a
+QR code, next to the picture of the prize. That is the score. The ticket stays up, and the story stays at the end, until a phone scans it; then the next
+expedition starts at stop 1. If nobody has a phone, take it down with **Take the ticket off the screen** on the Attendant page. The first phone to scan the ticket owns it and can put a name on it.
+A ticket cannot be played on with. NEW GAME on the deck ends the expedition without a ticket.
+
+**Out of studs:** Dr. Kilroy, Johnny Thunder and Pippin Reed are finished off by the villain of the place they are at, blow by blow, in a dark cave that is the same everywhere: the ground behind them falls in, they turn round, he climbs out of the pit, and they run (`public/js/cave.js`; light and reels under Game over on `/tune.html`), and a new expedition starts at stop 1. **Wager Saver:** with too few studs for the
+bet, the player picks a smaller bet or risks it all. The chance to win a full spin is the studs divided by the bet, better with Luck; otherwise everything is gone. The villain climbs up to watch, and smashes the board when it is lost.
+
+**Bets:** any stud, lines and multiplier at any stop. There is no limit, so somebody who bets the maximum from the first spin and gets lucky can finish far ahead
+of careful players. `runtime\node.exe tools\contest.mjs` plays thousands of expeditions to show how often.
+An expedition is about 85 spins. To make it shorter, make Hold & Spin and Free games more frequent on the Attendant page.
+
+Moving a player along the trail with the location switcher makes the ticket a practice ticket, which does not count. Tickets from before this rule do not count either.
+
+**Idle show:** besides the prize, the scores and the QR code to play, a comic strip tells the story so far, how the game works and what to avoid
+(`public/js/film.js`). Its speed is on `/tune.html` under Loot and finale.
+
+On the Attendant page:
+
+- **Today** and **Whole show** boards, each with its own reset. Each phone appears once, with its best ticket.
+- **Give prize**, **Show QR** again, **Remove name** and **Cancel ticket** for every ticket. Match the check letters with the ones on the player's phone.
+- **How the prize is won**: normally the Grand jackpot, and if nobody hits it, the finished expedition with the most studs at the end of the day. It can also be only the ticket, or only the Grand. Phones cannot hit the Grand.
+- Whether games played on phones count. On to begin with. Remember that a phone can be played all day.
+- **Lock the big screen**: only the main screen and deck connected at that moment can work it. Turn this on at a show.
+
+If a player walks away in the middle, the idle show starts but the expedition waits where it is. The next player carries on with it, or presses NEW GAME. If nobody claims a high ticket, cancel it and the next one moves up.
+
+A web page cannot read a phone's real serial number. The phone's browser keeps a random id instead; it is logged with the type of phone, the name and the times.
+Clearing the browser or using a private tab makes a new one. Everything is in `tickets.json`.
+
+## The menu
+
+The yellow MENU button on the main screen and on the deck opens the rules, the payouts at the current bet and the story so far. The numbers
+come from the running game. It closes when a spin starts or after 90 seconds without a touch. The story text is in `public/js/story.js`,
+the pictures are in `public/art/menu`.
+
+## Best bet, too safe, too risky
+
+The button deck marks every bet for the studs in the purse. `server/advice.js` plays 1,500 expeditions for each number of lines with the odds from the Attendant
+page (a few seconds at the start and after a change) and works out how fast the purse grows for every size of bet (Kelly criterion). With the standard odds the
+best bet is 10 to 14% of the studs. Below about 2% is "too safe", above about 25% "too risky": less than half of the best growth. Nothing is blocked.
+
+## Luck has arrived
+
+After 12 spins in a row without a real win (a bonus, or at least the bet back), the reels stop one symbol short of a bonus: 5 treasure
+chests, or 2 BONUS symbols, with the missing one just out of sight. Then the tables turn: that place's explorer chases the villain across the
+reels. The villain leaps and lands so hard that the reel clicks on by
+one, the symbol drops in, and the Hold & Spin or free games start for real. It never awards the Grand. The count starts again for each new player
+(when the machine goes idle). Nothing gives it away beforehand. Change or switch off the 12 on the Attendant page; the pause, run, leap and reel move are on `/tune.html`.
+
+At Scorpion Palace the dark grey DUPLO boulder of set 7418 rolls after Pippin, who is chasing Lord Sinister. It only comes out for "Luck has arrived".
+
+## The villain in Hold & Spin
+
+He comes to the front (monsters climb up behind the reels) and stays for the whole bonus. He only throws treasure chests, 2 or 3 of them, when the
+last of the 3 spins lands nothing. That puts the spins back to 3. He stops throwing when two places are left. From then on a spin that lands
+nothing may make him pound the reels, which doubles 1 to 3 of the chests. The WIN box adds up what is in the chests.
+
+While winnings are counted he gives a golf clap: at the end of a Hold & Spin, after Free Games and after a big win. The dragon only comes for the
+award of a Hold & Spin, after the count. "Golf clap" on `/tune.html` plays it; speed and hand height are under "Chang Wu + guardian".
+
+He cannot change the odds of the Grand: whether a Hold & Spin fills all 15 places is drawn at its start. The numbers are at the top of
+`server/math.js`: `LAND` (chance that a chest lands in an empty place), `THROW_VALUES` (what his chests hold), `THROW_STOP` (places he leaves),
+`POUND` (chance that he pounds). `runtime\node.exe server\simulate.js` shows the payback after a change. "Villain throws chests" and "Villain pounds
+the reels" on `/tune.html` play them without a bonus.
+
+Human villains (Sinister, Ngan Pa, Chang Wu) stand behind the jackpot signs. For a bonus, a golf clap and now and then in between they sink behind the reels
+and rise again in front of the signs.
+
+## The celebration
+
+After the finale everybody is outside in daylight: Johnny in front, Dr. Kilroy and Pippin beside him, and the dragon free in the sky. SPIN turns a wheel (by itself after ten
+seconds) that gives 5 to 15 free spins with a giant symbol, at the bet of the last spin. They win about 50 times that bet on average and never less than 5 times. There are no chests and no
+Grand in it. What they win is on the ticket that follows. "Celebration round" on `/tune.html` plays it.
+
+## The Grand prize
+
+On the Attendant page set the prize's name and picture: upload one, or paste a link that ends at the picture itself (right-click it, "Copy image address").
+The picture is copied to `prize-image.bin` next to `config.json`, so it works without internet. A shine sweeps over it, and with nobody playing it floats from the TOP TICKET WINS sign to the middle of the screen and back. It shows on the GRAND sign, the "WIN A" screen,
+the jackpot and hand pay screens, the deck and the menu. The first picture, set 40889, is `public/art/prize.webp` (picture by the LEGO Group).
+
+## Who chases whom
+
+The human villains stand right behind the reels; the monsters (Tygurah, Yeti, Jun-Chi) stand further back, seen whole. Now and then the villain chases the explorer across the background. In "Luck has arrived" it is the other way round.
+
+Now and then a monster jumps down behind the reels, takes hold of them (hands first), pulls himself up in front of the signs and the trail, stays
+a while and goes back. He always does this in the middle, never from the sides. The sliders "Stays close", "Monsters up close: size", "Monsters:
+jump down" and "Monsters: climb up" are on `/tune.html`.
+
+| Place | Villain | Explorer |
+|---|---|---|
+| Tygurah's Roar | Tygurah | Dr. Kilroy |
+| Scorpion Palace | Lord Sinister | Pippin Reed (safari) |
+| Yeti's Hideout | Yeti | Pippin Reed (winter) |
+| Temple of Mount Everest | Ngan Pa | Johnny Thunder (winter) |
+| Passage of Jun-Chi | Jun-Chi | Johnny Thunder |
+| Dragon Fortress | Emperor Chang Wu | Jing Lee |
+
+On `/tune.html`: "Villains: height", "Monsters: height", how close each stands, how often he chases (0 = never), how fast, and a "Play: Chase" button. Faces and shirts are drawn in
+`public/js/prints.js`.
+
+The dragon never flies in the background until the finale has set him free, and is not seen at Dragon Fortress at all before that. At the other stops he comes for the award of a Hold & Spin and in the idle show. "Flies in the background" on `/tune.html` brings him back everywhere.
+
+## The cards count
+
+Each villain's card has the three factors from the 2003 board game. When the card flips over they switch on for 10 spins:
+
+| Icon | Factor | Each point, on ordinary spins | In the big moments |
+|---|---|---|---|
+| clover | Luck | 4% chance that a losing spin is dealt again as a winner | Wager Saver: the chance is 6% better per point (50% becomes 59% with Luck 3), at most 95% |
+| wing | Speed | "Luck has arrived" comes 1 spin sooner | Free games: 1 more game for every 2 points |
+| armour badge | Strength | line wins pay 10% more | Hold & Spin: 1 chest doubles before the first spin for every 2 points |
+
+Treasures already found add 1 each and do not run out: amber and red gems Luck, green gem and helmet Speed, shield and sword
+Strength. Now and then an icon rides in on a symbol; it recharges that factor. The card in play is under the logo, with a ring round
+each icon for the spins left. The factors never change the odds of the Grand; the numbers are at the top of `server/math.js`. Set the 10 on the Attendant page (0 = off).
+
+## The expedition trail
+
+Six places: Tygurah's Roar, Scorpion Palace, Yeti's Hideout, Temple of Mount Everest, Passage of Jun-Chi, Dragon Fortress.
+Each finished bonus (Hold & Spin or Free Games) opens the map and moves one stop along. The scene, weather, symbols and music
+scale change; pays and odds stay the same apart from the card factors below.
+
+Each stop also has a piece of loot: amber gem, Golden Shield, green gem, Golden Sword, red gem, Golden Helmet. Cards already won
+lie face up on the small trail under the GRAND sign with their treasure on them. Finishing a bonus at Dragon Fortress plays the ending of the comic in set 7419: inside the dark
+temple the explorers give the stone Guardian his golden sword, shield and helmet; the temple rumbles, the wall behind him falls, and
+the Golden Dragon stands in the light. THE END ...? Then a new expedition starts.
+This is only for show: it is separate from the GRAND and alerts nobody.
+
+On arrival the place's villain is introduced by its board game card, which flies in face down and flips over.
+
+With nobody playing, the attract mode tours the places by itself.
+
+**Dev tools** (`/tune.html`, PIN) has the location switcher, demo features and every animation curve.
+
+Studs are worth the same as in the TT Games titles: silver 10, gold 100, blue 1,000, purple 10,000.
+
+## Phone alerts for the Grand
+
+Install the free **ntfy** app and subscribe to the topic shown on the Attendant page, then press **Send test alert**.
+The PC needs internet for this. If it drops, the Attendant page still beeps while it is open on your phone.
+The alert repeats every minute (up to 10 times) until you press **Prize handed over**.
+
+## Convention checklist
+
+- Bring your own router or use a phone hotspot. Venue Wi-Fi often blocks devices from seeing each other.
+- Tablets: set Auto-Lock / screen timeout to Never, and plug them in.
+- iPad: Share > Add to Home Screen gives a full-screen view. Turn off silent mode. Use Guided Access to lock it to the game.
+- Android: tapping goes full screen. Use screen pinning to lock it to the game.
+- Turn on **Lock the big screen**, and scan a play code with your own phone on the show's Wi-Fi before opening.
+- If the Grand jackpot decides the prize: set **Grand prizes left** to the number of sets you actually brought. At 0 the Grand cannot be won.
+- Run a Grand from **Demo** to rehearse.
+
+## Change things
+
+| What | Where |
+|---|---|
+| Animation curves, timing, flight paths | `/tune.html` (Save writes `tuning.json`) |
+| Prize name, prizes left, odds | Attendant page |
+| How long before "Luck has arrived" (0 = off) | Attendant page |
+| Shapes of Tygurah, the Yeti and Jun-Chi | `tools/monster-build.mjs`, then `runtime\node.exe tools\monster-build.mjs`. Their printing is in `public/js/monsters.js` |
+| High scores and tickets | `server/scores.js` |
+| The game each player gets | `server/game.js` |
+| Phone page | `public/play.html` |
+| The main screen | `public/js/display.js` starts it and draws each frame. `layout.js` places everything, `hud.js` has the numbers, `words.js` the big words and talk bubbles, `round.js` plays a round, `bonus.js` the bonuses, `journey.js` the trail and finale, `endings.js` Wager Saver and game over, `signs.js` prize, scores and tickets, `pages.js` the menu, `attract.js` the idle show, `preview.js` the previews. What they share is in `shared.js` |
+| Small helpers used everywhere | `public/js/util.js` |
+| Settings, pictures and network of the server | `server/settings.js`, `server/pictures.js`, `server/network.js` |
+| The copy for a phone | `tools/offline-build.mjs` and `tools/offline` |
+| PIN, port, starting studs without the wheel, idle reset | `config.json` (restart afterwards) |
+| Pays and symbol weights | `server/math.js`, then `runtime\node.exe server\simulate.js` to check |
+| Places: names, symbols, card stats, sky, weather | `public/js/regions.js` |
+| Landmarks and scenery | `public/js/scenes.js`; the elephant is `public/js/elephant.js` |
+| Landscape paintings behind the sets | `public/art/bg/<id>.webp`; `photo` in `regions.js` sets width, height and sideways shift |
+| What each character does on the reels | `public/js/gestures.js`; how often under Reels (`reel.idleSec`) on `/tune.html` |
+| The celebration | `celebrate` in `public/js/bonus.js`, `PARTY` in `public/js/regions.js`, `PARTY_WHEEL` in `server/math.js` |
+| Letters A K Q J, built from bricks | `public/js/letters.js`; colours in `regions.js` |
+| Travel map | `public/js/boxmap.js` (paper, border, trail, dragon); the places of the stops are in `stopAt` in `public/js/fx.js` |
+| Characters and gear | `public/js/cast.js`, `public/js/models.js` |
+| Dragon | `public/js/dragon.js`; how he flies in from the side: `nearDragon` in `public/js/stage.js` |
+| What the villains do during spins (climb, peek, run, nod) | `public/js/acts.js` |
+| LEGO flames, 12 poses a second | `public/js/flame.js` |
+| Game over: the villain with his revolver, scimitar, fists or (Chang Wu) his two guards, the running explorers, Lord Sinister's golf clap and his hook | `public/js/gameover.js` |
+| Finale: inside the temple | `public/js/finale.js` |
+| Villain cards | `public/js/cards.js` (drawing), `public/js/regions.js` (names and numbers) |
+| Real LEGO part shapes | `public/art/ldraw.*`, made by `tools/ldraw-build.mjs` (below) |
+| Logo | `public/art/logo.png` |
+| Effects: which recording plays when, and how loud | `public/js/sounds.js`; the recordings are in `public/audio/fx` |
+| Bonus songs and the old radio | `public/js/radio.js`; songs in `public/audio/radio` |
+| Your own music and sounds | drop files into `public/audio` (below) |
+
+Funny warnings at the bottom of the screen: `public/js/warnings.js`. Joke commission page: `public/commission.html`.
+
+## Your own 3D parts
+
+The dragon, bodies, heads, hats and gear are real part shapes from the LDraw library. To add more, including ones you make:
+
+1. Download and unzip the complete library from https://library.ldraw.org/updates?latest
+2. Put your own `.dat` or `.ldr` files in `tools\my-parts`.
+3. Add the part number to `PARTS` at the top of `tools/ldraw-build.mjs`.
+4. Run `runtime\node.exe tools\ldraw-build.mjs <folder with the library>`.
+
+The part can then be used in `cast.js`, `treasure.js` or `dragon.js` by its number.
+
+Credits: LDraw.org Parts Library, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), recoloured and converted.
+Parts by Alex Taylor, Andy Westrate, Bernd Broich, Chris Dee, Damien Roux, Don Heyse, Franklin W. Cain, George Barnes, Gerald Lasser, J.C. Tchang, James Jessiman, John Riley, Lutz Uhlmann, Magnus Forsberg, Massimo Maso, Merlijn Wissink, Nils Schmidt, Orion Pobursky, Paul Easter, Philippe Hurbain, Stan Isachenko, Steve Bliss, Tore Eriksson, William Howard, Willy Tschager.
+Fonts: Akaya Kanadaka and Lilita One (cards), Bangers (titles) and Arimo (labels), all SIL Open Font License 1.1.
+Talk bubbles: CCMeanwhile, (c) 2000 Active Images/Comicraft, designed by JG (`public/art/fonts/meanwhile.ttf`). All rights reserved: a commercial font from comicbookfonts.com.
+
+Landscape backdrops: painted for this game in the style of the 2002 box art, no photographs.
+
+QR codes: qrcode-generator by Kazuhiko Arase, MIT License.
+
+## Your own music
+
+During bonuses three swing records play through an old radio: Sing, Sing, Sing (Hold & Spin), In the Mood (Free Games) and Jumpin' at the Woodside
+(Grand, finale and hand pay). A song hops between matching beats, so it lasts exactly as long as the bonus. Long drum breaks are cut down to a short fill: `cuts` in `public/audio/radio/radio.json` lists them by beat, and the first of `starts` is where a song begins. At the end it jumps to its own
+ending; if that would not join cleanly, the needle is scratched off the record. Speed, loudness, age and static are under **Bonus radio** on `/tune.html`.
+
+Effects are recordings from your "Miscellaneous - Sound Effects" folder, copied to `public/audio/fx`. To pick another one, copy it there and put its name in `public/js/sounds.js`.
+
+A file with a matching name in `public/audio` replaces a song or an effect. Reload the main screen after.
+Accepts mp3, ogg, wav, m4a (use mp3 or m4a for iPad). For variety, add numbered takes and one is picked each time: `brick-1.wav`, `brick-2.wav`...
+
+| To replace | Name the file |
+|---|---|
+| stud pickup, while a win counts up / each chest collected (climbs in pitch) | `count`, `collect` |
+| end of a count-up | `countEnd` |
+| one brick / everything smashing apart | `brick`, `smash` |
+| booby trap: temple rumbling / a stone landing / the floor giving way | `rumble`, `rock`, `collapse` |
+| a card factor kicking in | `power` |
+| reel stopping / treasure chest landing | `stop`, `pearl` |
+| treasure found / treasure clicks into place | `loot`, `lock` |
+| whip crack when the explorers set off | `whip` |
+| big win fanfare | `big` |
+| villain's footsteps in "Luck has arrived" | `step` |
+
+Villain and animal recordings, picked at random. They are evened out in loudness:
+
+| Who | Files |
+|---|---|
+| Tygurah: card flip, big moments, "Luck has arrived" / now and then in the background | `lion_roar_01`... / `lion_idle_01`... |
+| Yeti | `rhino_roar_01`... |
+| Jun-Chi | `camel_vocal_01`... |
+| elephants in the jungle and at Scorpion Palace | `elephant_trumpet_01`... |
+
+Only use recordings you have the right to play in public.
+
+Music (loops): `music-base`, `music-hold`, `music-free`, `music-grand`. For one place only, add its id: `music-base-yeti`. Set how loud your
+files are with "Your own music file" on `/tune.html`.
+(ids: jungle, palace, yeti, everest, junchi, fortress)
+
+Every place has its own wind and wildlife Nothing with a melody plays as wildlife, so it never clashes with the background music. The bonus song keeps playing through the bonus total until the map unfolds. All of it is listed in `public/js/places.js`. Loudness is under **Sound** on the tuning page.
+
+Background loops: `ambience-jungle`, `ambience-palace` and so on replace everything heard behind the music there.
+Single calls: `elephant monkey scarab cobra hen tiger camel drip ice moan crunch longhorn eagle flag horse bamboo wardrums clapper march shout`
+
+Effects: `tap spin stop pearl gate tease win count countEnd big gong roar fire rumble rock boulder bounce collapse power whoosh collect reset bell brick thunder paper trail stamp step growl laugh studfall loot lock wake whip smash snap clap breakup award`
+
+## The lettering
+
+Big words copy the "Thrills! Chills! Action!" lettering of a 2002-03 LEGO Magazine ad (font: Protest Strike, free under the SIL Open Font License,
+`public/art/fonts/ad.ttf`). The line under the reels copies the slanted headlines on the magazine's cover.

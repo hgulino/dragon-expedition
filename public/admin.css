@@ -1,0 +1,121 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #17151a;
+  color: #f2eee8;
+  font:
+    16px/1.45 Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  padding: 16px;
+  max-width: 1100px;
+  margin: auto;
+}
+h1 {
+  font-size: 1.4em;
+  margin: 0.2em 0 0.8em;
+  color: #ffd35a;
+}
+h2 {
+  font-size: 1.05em;
+  margin: 0 0 0.7em;
+  color: #ffd35a;
+}
+section {
+  background: #242128;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+button {
+  font:
+    600 16px Roboto,
+    Arial,
+    sans-serif;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: #3d3845;
+  color: #fff;
+  margin: 0 6px 8px 0;
+  cursor: pointer;
+}
+button.p {
+  background: #f2b32c;
+  color: #2b1500;
+}
+button.g {
+  background: #1c8a48;
+}
+input {
+  font: inherit;
+  background: #100e12;
+  color: #fff;
+  border: 1px solid #57505f;
+  border-radius: 8px;
+  padding: 10px;
+  width: 100%;
+}
+label {
+  display: block;
+  margin-bottom: 10px;
+}
+label span {
+  display: block;
+  color: #bdb4c4;
+  font-size: 0.9em;
+  margin-bottom: 3px;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+#hp {
+  background: #b0141c;
+  display: none;
+  text-align: center;
+}
+#hp b {
+  font-size: 3em;
+  letter-spacing: 0.15em;
+  display: block;
+}
+#hp button {
+  font-size: 1.3em;
+  padding: 18px 24px;
+  margin: 8px 0 0;
+}
+.dim {
+  color: #a9a0b0;
+  font-size: 0.92em;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+td {
+  padding: 6px 4px;
+  border-top: 1px solid #3a3540;
+}
+code {
+  background: #100e12;
+  padding: 2px 6px;
+  border-radius: 5px;
+  word-break: break-all;
+  user-select: all;
+}
+#login {
+  max-width: 320px;
+  margin: 15vh auto;
+}
+#app {
+  display: none;
+}
+.err {
+  color: #ff8d7a;
+  min-height: 1.5em;
+}

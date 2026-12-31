@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Orient Expedition</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/display.css" />
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+    <div id="hud">
+      <div class="logos" id="logo"><img src="/art/lego.svg" alt="LEGO" /><img src="/art/logo.png" alt="Orient Expedition" /></div>
+      <canvas id="trail"></canvas>
+      <div id="grand" class="jp"><img class="prize" alt="" /><i>GRAND</i><b>LEGO SET</b></div>
+      <div id="now">
+        <canvas class="c"></canvas>
+        <ul></ul>
+      </div>
+      <div id="jps">
+        <div class="jp minor"><i>MINOR</i><b></b></div>
+        <div class="jp major"><i>MAJOR</i><b></b></div>
+        <div class="jp mini"><i>MINI</i><b></b></div>
+      </div>
+      <div id="bar">
+        <div><i>STUDS</i><b id="credits">0</b></div>
+        <div class="w"><i id="winlab">WIN</i><b id="win">0</b></div>
+        <div><i>BET</i><b id="bet">50</b></div>
+      </div>
+      <div id="msg"></div>
+      <button id="menu">MENU</button>
+      <aside id="side">
+        <section>
+          <h3></h3>
+          <ol></ol>
+        </section>
+        <div class="codes"></div>
+      </aside>
+      <footer id="legal">
+        <p>Unofficial fan-made game. Not sponsored, authorized or endorsed by the LEGO Group.</p>
+        <p>LEGO&reg;, the LEGO logo and Orient Expedition belong to the LEGO Group. &copy;2026 The LEGO Group.</p>
+        <a href="/commission.html" id="joke"></a>
+      </footer>
+    </div>
+    <canvas id="fx"></canvas>
+    <div id="saver">
+      <h1>Wager Saver!</h1>
+      <p></p>
+      <div class="bar"><b class="go">SPIN</b><b class="clover"></b><u></u></div>
+      <p></p>
+    </div>
+    <div id="pips"><span>SPINS LEFT</span><u></u><u></u><u></u></div>
+    <div id="banner">
+      <h1></h1>
+      <h2></h2>
+      <p></p>
+      <div class="logos"><img src="/art/lego.svg" alt="LEGO" /><img src="/art/logo.png" alt="Orient Expedition" /></div>
+      <img class="prize" alt="" />
+      <div class="extra"></div>
+    </div>
+    <div id="ticket">
+      <div class="tk">
+        <small>EXPEDITION TICKET <span></span></small>
+        <h1></h1>
+        <em></em>
+        <div class="codes"></div>
+        <p></p>
+        <img class="prize" alt="" />
+      </div>
+    </div>
+    <div id="card">
+      <div><canvas></canvas><canvas class="back"></canvas></div>
+    </div>
+    <div id="handpay">
+      <div class="card">
+        <small>GRAND JACKPOT</small>
+        <h1>HAND PAY</h1>
+        <div class="won">
+          <img class="prize" alt="" />
+          <h2></h2>
+        </div>
+        <p>You did it! Stay right here.<br />The builder is on the way with your prize.</p>
+        <div class="code">CLAIM CODE <b></b></div>
+        <em></em>
+      </div>
+    </div>
+    <div id="start">
+      <div class="logos"><img src="/art/lego.svg" alt="LEGO" /><img src="/art/logo.png" alt="Orient Expedition" /></div>
+      <p id="load">Building bricks...</p>
+    </div>
+    <div id="commission"><iframe title="LEGO Vegas Gaming Commission"></iframe><button>BACK TO THE GAME</button></div>
+    <div id="menubox"><iframe title="Rules, payouts and story"></iframe><button>BACK TO THE GAME</button></div>
+    <div id="offline">Reconnecting to the game server...</div>
+    <script type="module" src="/js/display.js"></script>
+  </body>
+</html>

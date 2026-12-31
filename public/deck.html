@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <title>Button deck</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <style>
+      /* The two kinds of lettering in the 2002-03 building instructions: bold Helvetica for numbers and labels, hand-drawn comic capitals for the action. */
+      @font-face {
+        font-family: Label;
+        src: url(/art/fonts/label.ttf);
+        font-weight: 400 900;
+        font-display: block;
+      }
+      @font-face {
+        font-family: Ad;
+        src: url(/art/fonts/ad.ttf);
+        font-weight: 400 900;
+        font-display: block;
+      }
+      @font-face {
+        font-family: Title;
+        src: url(/art/fonts/title.ttf);
+        font-weight: 400 900;
+        font-display: block;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: none;
+      }
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background:
+          var(--paper) center/115% 115%,
+          #c8924a;
+        color: #fff;
+        font-family: Label, 'Helvetica Neue', Arial, sans-serif;
+        font-weight: 900;
+      }
+      #deck {
+        position: fixed;
+        inset: 0;
+        padding: calc(1.6vmin + env(safe-area-inset-top)) 2vmin calc(1.6vmin + env(safe-area-inset-bottom));
+        display: grid;
+        gap: 1.8vmin;
+        grid-template: auto 1fr 1.9fr/1fr 1fr 30%;
+        grid-template-areas: 'info info info' 'denom lines spin' 'bets bets spin';
+      }
+      #cash {
+        --c: #1c7a3f;
+        font:
+          400 3.6vmin/1 Title,
+          Label,
+          sans-serif;
+        letter-spacing: 0.04em;
+        padding: 0 2.4vmin;
+      }
+      #cash:disabled {
+        opacity: 0.4;
+      }
+      #ov .bs {
+        display: flex;
+        gap: 4vmin;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      #ov .bs button.alt {
+        --c: #6a5a50;
+      }
+      #info {
+        grid-area: info;
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr auto auto;
+        gap: 1.6vmin;
+      }
+      #menu {
+        --c: #ffcf3c;
+        color: #5d0a08;
+        font:
+          400 4.4vmin Title,
+          Label,
+          sans-serif;
+        letter-spacing: 0.04em;
+        padding: 0 3.4vmin;
+      }
+      #menubox {
+        position: fixed;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        background: #3b0508;
+      }
+      #menubox iframe {
+        flex: 1;
+        border: 0;
+        width: 100%;
+      }
+      #menubox button {
+        --c: #ffcf3c;
+        color: #5d0a08;
+        font-size: 4vmin;
+        padding: 2.6vmin;
+        border-radius: 0;
+      }
+      #info div {
+        background: #200c04;
+        border: 0.4vmin solid #c4934a;
+        outline: 0.3vmin dashed #c4281a;
+        outline-offset: -0.9vmin;
+        border-radius: 1.4vmin;
+        text-align: center;
+        padding: 0.8vmin;
+        line-height: 1.1;
+      }
+      #info i {
+        font-style: normal;
+        color: #ffcf6a;
+        font-size: 2.4vmin;
+        display: block;
+      }
+      #info b {
+        font-size: 5vmin;
+        font-variant-numeric: tabular-nums;
+      }
+      #gw b {
+        font-size: 3.4vmin;
+      }
+      #gi {
+        display: none;
+        position: absolute;
+        left: 1.6vmin;
+        top: 1.2vmin;
+        height: calc(100% - 2.4vmin);
+        max-width: 9vmin;
+        object-fit: contain;
+      }
+      .grp {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+      }
+      .grp h2 {
+        font-size: 2.5vmin;
+        color: #7a1c10;
+        letter-spacing: 0.08em;
+        margin-bottom: 1vmin;
+        text-align: center;
+      }
+      .row {
+        flex: 1;
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 1.3vmin;
+        min-height: 0;
+      }
+      #denom {
+        grid-area: denom;
+      }
+      #lines {
+        grid-area: lines;
+      }
+      #bets {
+        grid-area: bets;
+      }
+      button {
+        font: inherit;
+        color: #fff;
+        border: 0;
+        position: relative;
+        border-radius: 1.4vmin;
+        min-width: 0;
+        padding: 0;
+        background: var(--c, #7c8187);
+        box-shadow:
+          inset 0 0.7vmin 0 #fff5,
+          inset 0 -1.1vmin 0 #0004,
+          0 0.9vmin 0 #0007;
+        line-height: 1.05;
+        transition: transform 0.05s;
+      }
+      button:active,
+      button.down {
+        transform: translateY(0.7vmin) scale(0.985);
+        filter: brightness(1.3);
+      }
+      button.on {
+        outline: 0.7vmin solid #ffe27a;
+        outline-offset: 0.15vmin;
+        filter: brightness(1.2);
+      }
+      .row button {
+        font-size: 4.6vmin;
+      }
+      #denom button {
+        --c: #3a1a0a;
+        border-radius: 2vmin;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5vmin;
+      }
+      #denom span {
+        width: 10.5vmin;
+        height: 10.5vmin;
+        flex: none;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background:
+          radial-gradient(circle at 36% 30%, #fffc 0 6%, #0000 26%),
+          radial-gradient(var(--s) 52%, var(--d) 54% 59%, var(--s) 61% 90%, var(--d) 92%);
+        box-shadow: 0 0.5vmin 1vmin #0008;
+      }
+      #denom b {
+        font-size: 3.3vmin;
+        color: #fff;
+        text-shadow:
+          0 0 0.5vmin #000,
+          0 0 0.5vmin #000,
+          0 0.2vmin 0 #000;
+      }
+      #denom small {
+        font-size: 1.8vmin;
+        color: #ffe9b0;
+      }
+      #lines button {
+        --c: #1261b5;
+      }
+      #bets button {
+        --c: #c4161c;
+        font-size: 7vmin;
+      }
+      #bets button small {
+        display: block;
+        font-size: 2.3vmin;
+        color: #ffe9b0;
+        margin-top: 0.8vmin;
+      }
+      #bets button::before {
+        content: '';
+        position: absolute;
+        left: 14%;
+        right: 14%;
+        top: -1.3vmin;
+        height: 1.5vmin;
+        background: linear-gradient(90deg, var(--c) 38%, #0000 38% 62%, var(--c) 62%);
+        border-radius: 0.4vmin 0.4vmin 0 0;
+      }
+      #spin,
+      #ov h1 {
+        font-family: Title, Label, sans-serif;
+        font-weight: 400;
+        letter-spacing: 0.04em;
+      }
+      #spin {
+        grid-area: spin;
+        --c: radial-gradient(circle at 50% 35%, #ffe27a, #f0a51e 55%, #b86a06);
+        color: #7a0a10;
+        font-size: 11vmin;
+        border-radius: 4vmin;
+        box-shadow:
+          inset 0 1vmin 0 #fff8,
+          inset 0 -1.8vmin 0 #0004,
+          0 1.2vmin 0 #5d3503,
+          0 0 5vmin #ffa62a88;
+        animation: g 1.2s infinite alternate;
+      }
+      @keyframes g {
+        to {
+          box-shadow:
+            inset 0 1vmin 0 #fff8,
+            inset 0 -1.8vmin 0 #0004,
+            0 1.2vmin 0 #5d3503,
+            0 0 9vmin #ffc64add;
+        }
+      }
+      #spin.wheel {
+        font-size: 9.5vmin !important;
+        line-height: 1.05;
+        white-space: normal;
+      }
+      .phone #spin.wheel {
+        font-size: 27px !important;
+      }
+      .busy #spin {
+        animation: none;
+        --c: #8d1119;
+        color: #fff;
+      }
+      .busy .row button {
+        opacity: 0.45;
+      }
+      #ov {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        text-align: center;
+        background: #1a0207f2;
+        padding: 6vmin;
+        gap: 4vmin;
+        font-size: 4.4vmin;
+      }
+      #ov h1 {
+        font-size: 10vmin;
+        color: #ffd84f;
+        line-height: 1.05;
+      }
+      #ov button {
+        padding: 4vmin 8vmin;
+        font-size: 7vmin;
+        --c: #1c7a3f;
+      }
+      @media (orientation: portrait) {
+        #deck {
+          grid-template: auto auto auto 1fr 1.3fr/1fr;
+          grid-template-areas: 'info' 'denom' 'lines' 'bets' 'spin';
+        }
+        #denom button,
+        #lines button {
+          height: 13vmin;
+        }
+        #spin {
+          font-size: 15vmin;
+        }
+        #denom span {
+          width: 7.6vmin;
+          height: 7.6vmin;
+        }
+      }
+      @media (orientation: portrait) and (max-width: 900px) {
+        body:not(.phone) #info {
+          grid-template-columns: 1fr 1fr 1fr;
+        }
+        body:not(.phone) #info button {
+          min-height: 9vmin;
+        }
+        body:not(.phone) #cash {
+          grid-column: span 2;
+        }
+      }
+      /* under the game on a phone: everything within reach of a thumb */
+      .phone #deck {
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+        gap: 7px;
+        grid-template: minmax(38px, 0.75fr) minmax(44px, 1fr) minmax(56px, 1.35fr) / 4fr 3fr;
+        grid-template-areas: 'denom lines' 'bets bets' 'acts acts';
+      }
+      .phone h2,
+      .phone #info > div,
+      .phone #denom small {
+        display: none;
+      }
+      .phone .row {
+        gap: 5px;
+      }
+      .phone button {
+        border-radius: 8px;
+        box-shadow:
+          inset 0 2px 0 #fff5,
+          inset 0 -4px 0 #0004,
+          0 2px 0 #0007;
+      }
+      .phone #denom button,
+      .phone #lines button {
+        height: auto;
+        border-radius: 8px;
+        font-size: 17px;
+      }
+      .phone #denom span {
+        width: 34px;
+        height: 34px;
+      }
+      .phone #denom b {
+        font-size: 11px;
+      }
+      .phone button.on {
+        outline-width: 3px;
+      }
+      .phone #bets button {
+        font-size: 21px;
+      }
+      .phone #bets button small {
+        font-size: 10px;
+        margin-top: 2px;
+      }
+      .phone #bets button::before {
+        display: none;
+      }
+      .phone #info {
+        display: none;
+      }
+      .phone #acts > button {
+        grid-area: auto;
+      }
+      .phone #acts {
+        grid-area: acts;
+        display: grid;
+        grid-template-columns: 1fr 2.2fr 1fr;
+        gap: 7px;
+        min-height: 0;
+      }
+      .phone #spin {
+        font-size: 34px;
+        border-radius: 14px;
+      }
+      .phone #menu,
+      .phone #cash {
+        font-size: 17px;
+        padding: 0 4px;
+      }
+      .phone #ov {
+        padding: 14px;
+        gap: 12px;
+        font-size: 16px;
+      }
+      .phone #ov h1 {
+        font-size: 28px;
+      }
+      .phone #ov button {
+        font-size: 20px;
+        padding: 13px 20px;
+      }
+      .phone #menubox button {
+        font-size: 18px;
+        padding: 14px;
+      }
+      /* the magazine's lettering */
+      #info i,
+      #info b,
+      .grp h2,
+      .row button,
+      #cash,
+      #menu,
+      #spin {
+        font-family: Ad, Title, sans-serif;
+        font-weight: 400;
+      }
+      #info b {
+        font-size: 5.6vmin;
+      }
+      #info i {
+        font-size: 2.9vmin;
+      }
+      .grp h2 {
+        font-size: 3.2vmin;
+      }
+      .row button {
+        font-size: 6vmin;
+      }
+      #bets button {
+        font-size: 8.6vmin;
+      }
+      #bets button small,
+      #denom small {
+        font-family: Label, Arial, sans-serif;
+        font-weight: 900;
+      }
+      #denom b {
+        font-size: 4vmin;
+      }
+      #cash {
+        font-size: 4.2vmin;
+      }
+      #menu {
+        font-size: 4.8vmin;
+      }
+      #spin {
+        font-size: 15vmin;
+      }
+      #bets button small {
+        text-shadow: 0 0 0.3em #0009;
+      }
+      #lines button,
+      #bets button,
+      #cash {
+        text-shadow:
+          0.05em 0 0 #140503,
+          -0.05em 0 0 #140503,
+          0 0.05em 0 #140503,
+          0 -0.05em 0 #140503,
+          0.05em 0.09em 0 #140503;
+      }
+      #spin {
+        color: #e8261a;
+        text-shadow:
+          0.03em 0 0 #fff8d0,
+          -0.03em 0 0 #fff8d0,
+          0 0.03em 0 #fff8d0,
+          0 -0.03em 0 #fff8d0,
+          0.05em 0.07em 0 #5d1a03;
+      }
+      .busy #spin {
+        color: #ffe14a;
+        text-shadow:
+          0.03em 0 0 #140503,
+          -0.03em 0 0 #140503,
+          0 0.03em 0 #140503,
+          0 -0.03em 0 #140503,
+          0.05em 0.07em 0 #140503;
+      }
+      @media (orientation: portrait) {
+        #spin {
+          font-size: 21vmin;
+        }
+      }
+      .phone #spin {
+        font-size: 44px;
+      }
+      .phone #cash,
+      .phone #menu {
+        font-size: 21px;
+      }
+      .phone .row button {
+        font-size: 22px;
+      }
+      .phone #bets button {
+        font-size: 27px;
+      }
+      .phone #denom b {
+        font-size: 14px;
+      }
+      /* how good each bet is for the studs in the purse (server/advice.js) */
+      .row button em {
+        display: none;
+        position: absolute;
+        left: 50%;
+        top: 1vmin;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        font:
+          900 2.05vmin/1 Label,
+          Arial,
+          sans-serif;
+        letter-spacing: 0.03em;
+        padding: 0.5vmin 0.9vmin;
+        border-radius: 9em;
+        text-shadow: none;
+        background: var(--t);
+        color: var(--k, #fff);
+      }
+      .row button[data-tag] em {
+        display: block;
+      }
+      [data-tag='safe'] {
+        --t: #cfe3f2;
+        --k: #1a3c58;
+      }
+      [data-tag='good'] {
+        --t: #fff0b8;
+        --k: #5a3a00;
+      }
+      [data-tag='risky'] {
+        --t: #1a0204;
+        --k: #ff9a8a;
+      }
+      .row [data-tag='best'] {
+        --t: #ffe14a;
+        --k: #0c3d1c;
+      }
+      #bets [data-tag='best'] {
+        --c: #1a8a42;
+        animation: best 1s infinite alternate;
+      }
+      @keyframes best {
+        to {
+          box-shadow:
+            inset 0 0.7vmin 0 #fff5,
+            inset 0 -1.1vmin 0 #0004,
+            0 0.9vmin 0 #0007,
+            0 0 4vmin 1vmin #6dff9a;
+        }
+      }
+      #denom button em,
+      #lines button em {
+        top: -1.3vmin;
+        box-shadow: 0 0.2vmin 0.5vmin #0008;
+        z-index: 1;
+      }
+      .busy .row button {
+        animation: none;
+      }
+      .phone .row button em {
+        font-size: 9.5px;
+        padding: 2px 5px;
+        top: 2px;
+      }
+      .phone #denom button em,
+      .phone #lines button em {
+        top: -5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="deck">
+      <div id="info">
+        <div><i>STUDS</i><b id="cr">0</b></div>
+        <div><i>TOTAL BET</i><b id="bt">0</b></div>
+        <div>
+          <i>GRAND PRIZE</i><span id="gw"><img id="gi" alt="" /><b id="gp"></b></span>
+        </div>
+        <button id="cash" disabled>NEW GAME</button><button id="menu">MENU</button>
+      </div>
+      <div id="denom" class="grp">
+        <h2>STUDS</h2>
+        <div class="row"></div>
+      </div>
+      <div id="lines" class="grp">
+        <h2>LINES</h2>
+        <div class="row"></div>
+      </div>
+      <div id="bets" class="grp">
+        <h2 id="top">TAP A MULTIPLIER TO BET AND SPIN</h2>
+        <div class="row"></div>
+      </div>
+      <button id="spin">SPIN</button>
+    </div>
+    <div id="menubox"><iframe title="Rules, payouts and story"></iframe><button>BACK TO THE GAME</button></div>
+    <div id="ov">
+      <h1></h1>
+      <p></p>
+      <div class="bs"><button></button><button class="alt"></button></div>
+    </div>
+    <script type="module">
+      import { connect, comma, $, PHONE, openPage, tell, heard, asset } from '/js/core.js';
+      import { STUDS, REGIONS } from '/js/regions.js';
+      import { paperCss } from '/js/parchment.js';
+      paperCss();
+      let s = null,
+        asking = false,
+        still = false,
+        lockedOut = false;
+      if (PHONE) {
+        document.body.classList.add('phone');
+        const a = document.createElement('div');
+        a.id = 'acts';
+        a.append($('#cash'), $('#spin'), $('#menu'));
+        $('#deck').append(a);
+      }
+      const make = (id, vals, label, msg) =>
+        vals.map((v) => {
+          const b = document.createElement('button');
+          b.dataset.v = v;
+          b.innerHTML = label(v);
+          $(id + ' .row').append(b);
+          press(b, () => net.send(msg(v)));
+          return b;
+        });
+      function press(b, fn) {
+        b.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          b.classList.add('down');
+          navigator.vibrate?.(18);
+          wake();
+          if (!b.classList.contains('no')) fn();
+        });
+        for (const n of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(n, () => b.classList.remove('down'));
+      }
+      let woke = false;
+      function wake() {
+        if (woke) return;
+        woke = true;
+        navigator.wakeLock?.request('screen').catch(() => {});
+      }
+      addEventListener('pointerup', () => {
+        if (!PHONE && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
+      });
+      document.addEventListener('visibilitychange', () => {
+        woke = false;
+      });
+      const D = make(
+          '#denom',
+          STUDS.map((x) => x.v),
+          (v) => {
+            const x = STUDS.find((q) => q.v === v);
+            return `<span style="--s:${x.css};--d:${x.dark}"><b>${v >= 1000 ? v / 1000 + 'K' : v}</b></span><small>${x.name}</small>`;
+          },
+          (v) => ({ t: 'bet', denom: v }),
+        ),
+        Ls = make(
+          '#lines',
+          [10, 25, 50],
+          (v) => v,
+          (v) => ({ t: 'bet', lines: v }),
+        );
+      const B = make(
+        '#bets',
+        [1, 2, 3, 5, 10],
+        (v) => `x${v}<small></small>`,
+        (v) => ({ t: 'play', mult: v }),
+      );
+      press($('#spin'), () => net.send({ t: 'play' }));
+      let acts = [];
+      $('#ov')
+        .querySelectorAll('button')
+        .forEach((b, i) => press(b, () => acts[i]?.()));
+      press($('#cash'), () => {
+        if (s?.canNew) {
+          asking = true;
+          draw();
+        }
+      });
+      addEventListener(
+        'pointerdown',
+        () => {
+          if (still) {
+            still = false;
+            net.send({ t: 'here' });
+            draw();
+          }
+        },
+        true,
+      );
+      // The same menu as on the main screen. It closes by itself when nobody has touched it for a while.
+      const box = $('#menubox');
+      let shut = 0;
+      const closeMenu = () => {
+          clearTimeout(shut);
+          if (box.style.display !== 'flex') return;
+          box.style.display = 'none';
+          openPage(box.firstElementChild);
+        },
+        stay = () => {
+          clearTimeout(shut);
+          shut = setTimeout(closeMenu, 90000);
+        };
+      press($('#menu'), () => {
+        if (PHONE && parent !== window) return tell(parent, 'menu');
+        openPage(box.firstElementChild, '/menu.html' + (PHONE ? '?phone' : ''));
+        box.style.display = 'flex';
+        stay();
+      });
+      box.lastElementChild.onclick = closeMenu;
+      addEventListener('message', (e) => {
+        if (heard(e, 'menu-alive') && box.style.display === 'flex') stay();
+      });
+      let up = false;
+      const SAY = { best: 'BEST', good: 'GOOD', safe: 'TOO SAFE', risky: 'TOO RISKY' };
+      function mark(a) {
+        const tag = (b, t) => {
+          let e = b.querySelector('em');
+          if (!e) {
+            e = document.createElement('em');
+            b.prepend(e);
+          }
+          if (t) {
+            b.dataset.tag = t;
+            e.textContent = SAY[t];
+          } else delete b.dataset.tag;
+        };
+        B.forEach((b, i) => tag(b, a?.tags[i]));
+        D.forEach((b) => tag(b, a && +b.dataset.v === a.best.denom ? 'best' : ''));
+        Ls.forEach((b) => tag(b, a && +b.dataset.v === a.best.lines ? 'best' : ''));
+      }
+      function draw() {
+        const o = $('#ov'),
+          show = (h, p, ...bs) => {
+            o.style.display = 'flex';
+            o.children[0].textContent = h;
+            o.children[1].textContent = p;
+            acts = bs.map((b) => b[1]);
+            [...o.children[2].children].forEach((e, i) => {
+              e.style.display = bs[i] ? '' : 'none';
+              e.textContent = bs[i]?.[0] || '';
+            });
+          };
+        if (lockedOut) return show('LOCKED', "The attendant has locked the big screen's buttons to the machine.");
+        if (!up || !s) return show('ONE MOMENT', 'Connecting to the game...');
+        $('#cr').textContent = s.spun === false ? '? ? ?' : comma(s.credits);
+        $('#bt').textContent = comma(s.bet.total);
+        $('#gp').textContent = s.sign.name;
+        $('#gw').previousElementSibling.textContent = s.sign.label === 'GRAND' ? 'GRAND PRIZE' : s.sign.label;
+        $('#cash').disabled = !s.canNew;
+        {
+          const g = $('#gi'),
+            u = !s.prizeGone && s.prizeImage;
+          g.style.display = u ? 'block' : 'none';
+          $('#gw').parentNode.style.cssText = u ? 'position:relative;padding-left:10.5vmin' : '';
+          $('#gp').style.fontSize = s.sign.name.length > 16 ? '2.2vmin' : '';
+          if (u && g.dataset.src !== u) g.src = asset((g.dataset.src = u));
+        }
+        D.forEach((b) => b.classList.toggle('on', +b.dataset.v === s.bet.denom));
+        Ls.forEach((b) => b.classList.toggle('on', +b.dataset.v === s.bet.lines));
+        B.forEach((b) => {
+          b.classList.toggle('on', +b.dataset.v === s.bet.mult);
+          b.lastChild.textContent = comma(s.bet.lines * s.bet.denom * b.dataset.v) + ' studs';
+        });
+        mark(s.advice);
+        {
+          const x = STUDS.find((q) => q.v === s.bet.denom);
+          if (x) {
+            $('#cr').style.color = $('#bt').style.color = x.css;
+          }
+          $('#cr').style.fontSize = comma(s.credits).length > 10 ? 50 / comma(s.credits).length + 'vmin' : '';
+        }
+        document.body.classList.toggle('busy', s.busy);
+        const first = s.spun === false && !s.busy;
+        $('#spin').textContent = s.busy ? 'STOP' : first ? 'SPIN THE WHEEL' : 'SPIN';
+        $('#spin').classList.toggle('wheel', first);
+        $('#top').textContent = first
+          ? 'TURN THE WHEEL FOR YOUR STUDS'
+          : s.advice && !s.busy
+            ? `BEST BET NOW: ${comma(s.advice.best.total)} STUDS`
+            : 'TAP A MULTIPLIER TO BET AND SPIN';
+        if (s.handpay) closeMenu();
+        if (s.handpay) return show('GRAND JACKPOT!', `Please wait for the builder. Claim code ${s.handpay.code}`);
+        if (!s.display)
+          return show('ALMOST READY', PHONE ? 'Tap the game above to start it.' : 'Open the main screen and tap it to start.');
+        if (s.ticket) {
+          asking = false;
+          return s.ticket.saved
+            ? show('TICKET SAVED!', `${comma(s.ticket.value)} studs for ${s.ticket.saved}`, [
+                'NEXT PLAYER',
+                () => net.send({ t: 'nextPlayer' }),
+              ])
+            : show(
+                'YOUR TICKET IS UP!',
+                `You finished the expedition with ${comma(s.ticket.value)} studs. Scan the QR code on the main screen to claim them.${s.finished ? ' The next expedition starts after that. No phone? Ask the attendant.' : ''}`,
+                ...(s.finished ? [] : [['DONE', () => net.send({ t: 'nextPlayer' })]]),
+              );
+        }
+        if (still) return show('STILL THERE?', 'Tap anywhere to stay signed in.');
+        if (s.out) {
+          asking = false;
+          return show('GAME OVER', 'Poor explorers! A new expedition starts at the first stop, with a new spin of the wheel.', [
+            'START AGAIN',
+            () => net.send({ t: 'newGame' }),
+          ]);
+        }
+        if (asking && s.canNew)
+          return show(
+            'START OVER?',
+            'You go back to the first stop and turn the wheel again. Only a finished expedition gets a ticket.',
+            [
+              'START OVER',
+              () => {
+                asking = false;
+                net.send({ t: 'newGame' });
+              },
+            ],
+            [
+              'KEEP PLAYING',
+              () => {
+                asking = false;
+                draw();
+              },
+            ],
+          );
+        asking = false;
+        // Wager Saver: the last decision, a smaller bet or everything on one spin
+        if (s.short) {
+          const pct = s.short.chance * 100,
+            luck = Math.round(pct) - Math.round(s.short.plain * 100),
+            risk = ['RISK IT ALL', () => net.send({ t: 'risk' })];
+          return show(
+            'WAGER SAVER',
+            `You have ${comma(s.credits)} studs, too few for a ${comma(s.bet.total)} bet. Risk them all: ${pct < 1 ? 'under 1' : Math.min(99, Math.round(pct))}% chance to win a full spin${luck > 0 ? ` (your Luck adds ${luck}%)` : ''}. Miss, and the expedition is over.`,
+            ...(s.short.smaller ? [risk, ['SMALLER BET', () => net.send({ t: 'smaller' })]] : [risk]),
+          );
+        }
+        o.style.display = 'none';
+      }
+      const net = connect('deck', {
+        open: () => {
+          up = true;
+          draw();
+        },
+        close: () => {
+          up = false;
+          draw();
+        },
+        state: (m) => {
+          s = m;
+          draw();
+        },
+        still: (m) => {
+          still = m.on;
+          draw();
+        },
+        locked: () => {
+          lockedOut = true;
+          draw();
+        },
+        tuning: () => {
+          lockedOut = false;
+        },
+      });
+      draw();
+    </script>
+  </body>
+</html>
