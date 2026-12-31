@@ -13,7 +13,13 @@ export const bubble = (text, X, Y, ms) => {
   const e = document.createElement('div'),
     p = document.createElement('span');
   e.className = 'bubble';
-  p.textContent = text;
+  // comic lettering: only the word "I" gets the I with bars, and what is *shouted* stands in bold italic
+  for (const [i, t] of text.toLowerCase().replace(/\bi\b/g, 'I').split('*').entries()) {
+    if (!t) continue;
+    const s = document.createElement(i % 2 ? 'b' : 'i');
+    s.textContent = t;
+    p.append(s);
+  }
   e.append(p);
   e.style.cssText = `font-size:${game.L.u * 2.5}px;max-width:${Math.min(game.L.W * 0.4, game.L.u * 38)}px;animation:none`;
   document.body.append(e);

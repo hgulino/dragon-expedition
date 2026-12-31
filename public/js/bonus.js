@@ -699,7 +699,7 @@ export async function celebrate(p) {
     game.stage.acts.host();
     await Promise.race([game.stage.acts.up, wait(3000)]);
     game.stage.gesture(true);
-    bubble('One last spin of the wheel, everybody!', game.L.W * 0.5, Math.max(game.L.u * 12, game.L.H * 0.12), 2600);
+    bubble('*One last spin of the wheel, everybody!*', game.L.W * 0.5, Math.max(game.L.u * 12, game.L.H * 0.12), 2600);
     say('PRESS SPIN TO TURN THE WHEEL!');
     await wait(2300, true);
     skip.off();

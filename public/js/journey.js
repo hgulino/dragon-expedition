@@ -57,7 +57,7 @@ export async function cover(mid) {
   if (REGIONS[game.region].id !== 'everest' || game.stage.region.party) return fx.trap(mid);
   if (game.stage.region.flight) return throughCloud(fx, mid);
   say('THE AERO NOMAD! DR. KILROY TO THE RESCUE!');
-  bubble('Grab the rope! I am most certainly not landing here!', game.L.W * 0.5, game.L.H * 0.6, 2200);
+  bubble('*Grab the rope!* I am most certainly not landing here!', game.L.W * 0.5, game.L.H * 0.6, 2200);
   return liftOff(fx, async () => {
     await enterFlight();
     await mid?.();

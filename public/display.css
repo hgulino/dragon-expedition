@@ -12,6 +12,12 @@
   font-display: block;
 }
 @font-face {
+  font-family: Shout;
+  src: url(/art/fonts/meanwhile-shout.ttf);
+  font-weight: 400 900;
+  font-display: block;
+}
+@font-face {
   font-family: Ad;
   src: url(/art/fonts/ad.ttf);
   font-weight: 400 900;
@@ -1300,7 +1306,6 @@ ol.board span {
   line-height: 1.12;
   text-align: center;
   text-wrap: balance;
-  text-transform: lowercase;
   color: #17120c;
   animation: balloon 0.24s cubic-bezier(0.3, 0, 0.3, 1.6);
 }
@@ -1311,6 +1316,13 @@ ol.board span {
   background: #fffdf4;
   border: 0.13em solid #17120c;
   border-radius: 50%/50%;
+}
+.bubble i,
+.bubble b {
+  font-style: normal;
+}
+.bubble b {
+  font-family: Shout, Bubble, Label, sans-serif;
 }
 .bubble::before {
   content: '';

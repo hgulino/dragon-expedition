@@ -126,7 +126,7 @@ export async function gameOver(demo = false) {
         sfx('punch');
         fx.burst(x, y, 7);
         fx.quake = 0.35;
-        bubble('Ouch! Blasted hook!', x, y - game.L.u * 5, 2100);
+        bubble('*Ouch! Blasted hook!*', x, y - game.L.u * 5, 2100);
       }
     },
   });

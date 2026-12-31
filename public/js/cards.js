@@ -18,6 +18,7 @@ export async function loadFonts() {
       ['Title', 'title'],
       ['Ad', 'ad'],
       ['Bubble', 'meanwhile'],
+      ['Shout', 'meanwhile-shout'],
     ].map(async ([n, f]) => {
       try {
         const F = new FontFace(n, `url(${asset(`/art/fonts/${f}.ttf`)})`, { weight: '400 900' });

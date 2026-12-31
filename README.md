@@ -277,7 +277,7 @@ The part can then be used in `cast.js`, `treasure.js` or `dragon.js` by its numb
 Credits: LDraw.org Parts Library, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), recoloured and converted.
 Parts by Alex Taylor, Andy Westrate, Bernd Broich, Chris Dee, Damien Roux, Don Heyse, Franklin W. Cain, George Barnes, Gerald Lasser, J.C. Tchang, James Jessiman, John Riley, Lutz Uhlmann, Magnus Forsberg, Massimo Maso, Merlijn Wissink, Nils Schmidt, Orion Pobursky, Paul Easter, Philippe Hurbain, Stan Isachenko, Steve Bliss, Tore Eriksson, William Howard, Willy Tschager.
 Fonts: Akaya Kanadaka and Lilita One (cards), Bangers (titles) and Arimo (labels), all SIL Open Font License 1.1.
-Talk bubbles: CCMeanwhile, (c) 2000 Active Images/Comicraft, designed by JG (`public/art/fonts/meanwhile.ttf`). All rights reserved: a commercial font from comicbookfonts.com.
+Talk bubbles: CCMeanwhile Regular 1.10, and Bold Italic for what is written between \*stars\* (`meanwhile-shout.ttf`), (c) 2000 Active Images/Comicraft, designed by JG (`public/art/fonts/meanwhile.ttf`). All rights reserved: a commercial font from comicbookfonts.com.
 
 Landscape backdrops: painted for this game in the style of the 2002 box art, no photographs.
 
