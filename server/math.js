@@ -214,26 +214,70 @@ function holdAndSpin(grid, bet, ctx) {
   return { start, strike, steps, total, grand, ...(ctx.grandLeft > 0 ? {} : { noGrand: true }) };
 }
 
+// What the free games are worth is decided first (times the bet, for six games) and then dealt backwards: split over the games, and every game
+// gets reels that really pay about its share. So each one is a true win with matching symbols, there are never two empty games in a row, the
+// last one always wins, and a bonus can never end on nothing.
+const WORTH = { 16: 20, 24: 26, 34: 24, 48: 15, 70: 9, 110: 5, 220: 1 },
+  EMPTY = 0.3; // chance that a game may come up empty, in between
+// Joined reels that pay about `want` studs (0 = nothing at all).
+function dealFor(want, bet, weights, chests) {
+  let best = null,
+    miss = Infinity;
+  for (let n = 0; n < 90 && miss > 0.2; n++) {
+    const giant = weighted(weights),
+      grid = [column(0), ...[1, 2, 3].map(() => Array.from({ length: ROWS }, () => ({ s: giant }))), column(4)];
+    if (want && giant !== 'dragon' && rng() < 0.7) grid[0][Math.floor(rng() * ROWS)] = { s: giant }; // the left reel has to join in
+    for (const c of [0, 4]) for (let r = 0; r < ROWS; r++) if (rng() < chests) grid[c][r] = { s: 'orb' };
+    const spin = { grid, giant, ...evaluate(grid, bet) },
+      off = want ? (spin.win ? Math.abs(Math.log(spin.win / want)) : Infinity) : spin.win;
+    if (!best || off < miss) {
+      best = spin;
+      miss = off;
+    }
+  }
+  return best;
+}
+// How many studs each of these games should pay: `plain` says which of them are games of their own (not chests and not +3).
+function shares(plain, bet) {
+  const last = plain.lastIndexOf(true),
+    part = [];
+  let dry = true; // the first game wins as well
+  plain.forEach((p, i) => {
+    const none = p && !dry && i !== last && rng() < EMPTY;
+    dry = none;
+    part.push(!p || none ? 0 : (0.5 + rng()) * (i === last ? 1.8 : 1)); // the best comes last
+  });
+  const all = part.reduce((a, b) => a + b, 0),
+    worth = (Number(weighted(WORTH)) * bet.total * plain.length) / FREE_GAMES;
+  return part.map((p) => (all ? (worth * p) / all : 0));
+}
+
 function freeGames(bet, ctx) {
-  const spins = [];
+  const spins = [],
+    kinds = [];
   let left = FREE_GAMES + ctx.extra,
     own = FREE_GAMES,
     total = 0;
+  while (left > 0 && kinds.length < 30) {
+    // Reels 2-4 turn together as one giant 3x3 symbol: now and then three more games, or chests.
+    const x = rng(),
+      kind = x < 0.05 ? 'gate' : x < 0.075 ? 'orb' : '';
+    kinds.push(kind);
+    left += kind === 'gate' ? 2 : -1;
+  }
+  const pay = shares(
+    kinds.map((k) => !k),
+    bet,
+  );
   const prizes = ctx.grandLeft; // own: the games that would have been played without Speed. The ones it adds never hold the Grand, so its odds stay the same
-  while (left > 0 && spins.length < 30) {
-    left--;
-    const added = spins.length >= own;
+  for (const [i, kind] of kinds.entries()) {
+    const added = i >= own;
     ctx.grandLeft = added ? 0 : prizes;
-    // Reels 2-4 turn together as one giant 3x3 symbol.
-    const x = rng();
-    const giant = x < 0.05 ? 'gate' : x < 0.075 ? 'orb' : weighted(GIANT_WEIGHTS);
-    const grid = [column(0), null, null, null, column(4)];
-    for (let c = 1; c <= 3; c++) grid[c] = Array.from({ length: ROWS }, () => (giant === 'orb' ? makeOrb(bet, ctx) : { s: giant }));
-    for (const c of [0, 4]) for (let r = 0; r < ROWS; r++) if (rng() < 0.08) grid[c][r] = makeOrb(bet, ctx);
-    const spin = { grid, giant, ...evaluate(grid, bet), more: giant === 'gate' ? 3 : 0 };
-    left += spin.more;
+    const spin = kind ? dealFor(0, bet, { [kind]: 1 }, 0.08) : dealFor(pay[i], bet, GIANT_WEIGHTS, 0.08);
+    spin.grid = spin.grid.map((col) => col.map((it) => (it.s === 'orb' ? makeOrb(bet, ctx) : it)));
+    spin.more = kind === 'gate' ? 3 : 0;
     if (!added) own += spin.more;
-    if (giant === 'orb') spin.hold = holdAndSpin(grid, bet, ctx);
+    if (kind === 'orb') spin.hold = holdAndSpin(spin.grid, bet, ctx);
     total += spin.win + (spin.hold?.total || 0);
     spins.push(spin);
   }
@@ -246,23 +290,9 @@ function freeGames(bet, ctx) {
 const PARTY_WHEEL = [5, 8, 6, 10, 5, 12, 6, 8, 5, 15, 7, 10];
 const PARTY_WEIGHTS = { ...GIANT_WEIGHTS, dragon: 2 };
 export function party(bet) {
-  for (;;) {
-    const p = deal(bet);
-    if (p.total >= bet.total * 5) return p;
-  } // a party without a present is no party
-}
-function deal(bet) {
   const i = Math.floor(rng() * PARTY_WHEEL.length),
-    spins = [];
-  let total = 0;
-  for (let n = 0; n < PARTY_WHEEL[i]; n++) {
-    const giant = weighted(PARTY_WEIGHTS),
-      grid = [column(0), ...[1, 2, 3].map(() => Array.from({ length: ROWS }, () => ({ s: giant }))), column(4)],
-      s = { grid, giant, ...evaluate(grid, bet) };
-    total += s.win;
-    spins.push(s);
-  }
-  return { i, list: PARTY_WHEEL, spins, total };
+    spins = shares(Array(PARTY_WHEEL[i]).fill(true), bet).map((want) => dealFor(want, bet, PARTY_WEIGHTS, 0));
+  return { i, list: PARTY_WHEEL, spins, total: spins.reduce((a, s) => a + s.win, 0) };
 }
 
 // "Luck has arrived": the reels stop one symbol short of a bonus, with the missing one waiting just above the window.

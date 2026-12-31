@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <title>Scene editor</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="/admin.css" />
+    <style>
+      body {
+        max-width: 1500px;
+      }
+      #work {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 370px;
+        gap: 14px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        #work {
+          grid-template-columns: 1fr;
+        }
+      }
+      #see {
+        position: sticky;
+        top: 8px;
+      }
+      #frame {
+        position: relative;
+        margin: auto;
+        background: #000;
+        border-radius: 8px;
+        overflow: hidden;
+        touch-action: none;
+      }
+      #frame canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+      }
+      #frame i {
+        position: absolute;
+        border: 1px dashed #ffffffb0;
+        background: #0004;
+        border-radius: 4px;
+        pointer-events: none;
+        font: 12px Arial;
+        color: #fff;
+        padding: 2px 5px;
+      }
+      #drop {
+        border: 2px dashed #8a8092;
+        border-radius: 10px;
+        padding: 18px 12px;
+        text-align: center;
+        cursor: pointer;
+      }
+      #drop.on,
+      #drop:focus-visible {
+        border-color: #f2b32c;
+        background: #f2b32c22;
+      }
+      #models button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        font-weight: 400;
+      }
+      #models button.p {
+        font-weight: 600;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 105px 1fr 78px;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 6px;
+      }
+      .row span {
+        color: #bdb4c4;
+        font-size: 0.9em;
+        margin: 0;
+      }
+      .row input {
+        padding: 5px;
+      }
+      input[type='range'] {
+        accent-color: #f2b32c;
+        padding: 0;
+      }
+      select {
+        font: inherit;
+        background: #100e12;
+        color: #fff;
+        border: 1px solid #57505f;
+        border-radius: 8px;
+        padding: 9px;
+      }
+      .tick {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 6px;
+      }
+      .tick input {
+        width: auto;
+      }
+      #note {
+        white-space: pre-line;
+      }
+      #bar {
+        height: 6px;
+        border-radius: 3px;
+        background: #100e12;
+        margin: 8px 0;
+        overflow: hidden;
+        visibility: hidden;
+      }
+      #bar b {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: #f2b32c;
+      }
+      a {
+        color: #ffd35a;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="login">
+      <h1>Scene editor</h1>
+      <form>
+        <label><span>PIN (shown in the server window)</span><input inputmode="numeric" autocomplete="off" autofocus /></label
+        ><button class="p">Sign in</button>
+        <div class="err"></div>
+      </form>
+    </div>
+    <div id="app">
+      <h1>Scene editor</h1>
+      <p class="dim">Put your own LEGO builds into the six places. <a href="/tune.html">Dev tools</a></p>
+      <div id="places"></div>
+      <div id="work">
+        <div id="see">
+          <div id="frame"><canvas></canvas></div>
+          <p>
+            <select id="screen" aria-label="Screen shape"></select>
+            <button id="around">Look around</button><button id="cast">Hide the characters</button
+            ><button id="guides">Hide the outlines</button>
+          </p>
+          <p class="dim">
+            Drag the chosen model to move it over the ground. Hold Shift and drag to turn it. Scroll to change its size. "Look around" lets
+            you see it from other sides; the game only ever shows the first view.
+          </p>
+        </div>
+        <div>
+          <section>
+            <button class="p" id="save">Save and show in the game</button>
+            <div id="bar"><b></b></div>
+            <div id="note" class="dim" role="status"></div>
+          </section>
+          <section>
+            <h2>Add a model</h2>
+            <div id="drop" tabindex="0" role="button">
+              Drop a file here, or tap to choose one<br /><span class="dim">.io .ldr .mpd</span>
+            </div>
+            <input type="file" id="file" accept=".io,.ldr,.mpd,.dat" hidden />
+          </section>
+          <section>
+            <h2>Models in this place</h2>
+            <div id="models"></div>
+            <div id="fields"></div>
+          </section>
+          <section>
+            <h2>Take out of this place</h2>
+            <div id="hide"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/js/editor.js"></script>
+  </body>
+</html>

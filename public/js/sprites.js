@@ -14,6 +14,7 @@ import { dragonShape } from './boxmap.js';
 import { buildLoot } from './treasure.js';
 import { cardFront, factorIcon } from './cards.js';
 import { canvas } from './util.js';
+import { aeroBalloon } from './flight.js';
 export const SPR = {};
 const FRAMES = 12;
 let r, scene, cam, key, rim;
@@ -670,6 +671,27 @@ function figure(id) {
   });
   return o;
 }
+// The Aero Nomad's balloon, large: it comes up over the whole screen when Dr. Kilroy arrives (liftoff.js)
+function bakeBalloon() {
+  if (SPR.balloon) return;
+  const N = 2048,
+    b = aeroBalloon(),
+    half = 5.75;
+  b.rotation.set(0.5, 0.3, 0);
+  scene.add(b);
+  cam.left = cam.bottom = -half;
+  cam.right = cam.top = half;
+  cam.updateProjectionMatrix();
+  cam.position.set(0, 0, 30);
+  cam.lookAt(0, 0, 0);
+  r.setSize(N, N, false);
+  r.render(scene, cam);
+  const o = (SPR.balloon = canvas(N));
+  o.getContext('2d').drawImage(r.domElement, 0, 0);
+  scene.remove(b);
+  b.traverse((m) => m.geometry?.dispose());
+  b.skin.material.dispose();
+}
 // Everything on the reels for one region, under the server's symbol names.
 export async function bakeRegion(i, progress) {
   const R = REGIONS[i] || i,
@@ -683,12 +705,14 @@ export async function bakeRegion(i, progress) {
     if (!CAST[id]) return [GEAR[id](), { shiny: SHINY[id] }];
     const q = CAST[id]();
     if (q.lens) q.armR.rotation.x = -0.9; // the camera held low, clear of her face
-    return [q.root, { crop: CROP[id], card: R.tile, lens: q.lens, act: gesture(id, q) }];
+    return [q.root, { crop: CROP[id], card: R.tile, lens: q.lens, act: gesture(R.flight ? 'kilroyGlad' : id, q) }];
   };
-  for (const slot of ['emperor', 'explorer', 'sword', 'shield', 'helmet']) {
+  for (const slot of R.flight ? ['emperor'] : ['emperor', 'explorer', 'sword', 'shield', 'helmet']) {
     const [obj, o] = pic(R.skins[slot]);
     await step(slot, obj, { ...o, halo: R.skins[slot] === 'scorpion' });
   }
+  if (R.id === 'everest' && !R.flight) bakeBalloon();
+  if (R.flight) return; // only the pilot takes the villain's place on the reels
   for (const [j, ch] of ['A', 'K', 'J', 'Q'].entries()) await step(ch, buildLetter(ch, R.letters[j], ice), { yaw: -0.22 });
   await step('orb', buildChest(), { yaw: -0.2, tilt: 0.42, halo: true });
   const k = new Kit();

@@ -3,7 +3,7 @@ import { FACTORS } from './cards.js';
 import { $, tween, comma, T } from './core.js';
 import { SPR } from './sprites.js';
 import { sfx } from './audio.js';
-import { fx, game } from './shared.js';
+import { fx, game, reels } from './shared.js';
 import { showState } from './signs.js';
 import { canvas } from './util.js';
 
@@ -104,9 +104,50 @@ addEventListener('load', () => document.querySelectorAll('img.prize').forEach((e
 export const say = (t) => {
   el.msg.textContent = t;
 };
+// SPINS LEFT, on the top edge of the reels. It is part of the picture, not of the page, so that a monster's hands can lie over it.
+let left = null;
 export function pips(n) {
-  $('#pips').style.display = n === null ? 'none' : 'flex';
-  document.querySelectorAll('#pips u').forEach((e, i) => e.classList.toggle('on', i < n));
+  left = n;
+}
+export function drawPips(g) {
+  if (left === null) return;
+  const { u, W } = game.L,
+    h = u * 5,
+    y = reels.L.y - u * 3,
+    r = u * 1.6,
+    step = u * 4.2;
+  g.save();
+  g.font = `900 ${u * 2}px Label, Arial, sans-serif`;
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  const tw = g.measureText('SPINS LEFT').width,
+    w = u * 4.4 + tw + step * 3 - u * 0.4,
+    x = (W - w) / 2;
+  g.beginPath();
+  g.roundRect(x, y - h / 2, w, h, h / 2);
+  g.fillStyle = '#1b0206ee';
+  g.fill();
+  g.lineWidth = u * 0.4;
+  g.strokeStyle = '#f4b93a';
+  g.stroke();
+  g.fillStyle = '#ffdf8a';
+  g.fillText('SPINS LEFT', x + u * 1.9, y + u * 0.1);
+  for (let i = 0; i < 3; i++) {
+    const cx = x + u * 1.9 + tw + step * i + u * 2.9,
+      on = i < left;
+    g.beginPath();
+    g.arc(cx, y, r, 0, 7);
+    g.shadowColor = '#ffb02a';
+    g.shadowBlur = on ? u * 2 * game.dpr : 0;
+    g.fillStyle = on ? '#f0a51e' : '#57241a';
+    g.fill();
+    g.shadowBlur = 0;
+    g.beginPath();
+    g.arc(cx, y, r * 0.62, 0, 7);
+    g.fillStyle = on ? '#ffe48a' : '#3b1410';
+    g.fill();
+  }
+  g.restore();
 }
 
 export async function countUp(from, to, out, betX) {

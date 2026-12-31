@@ -1,13 +1,15 @@
-// What the villain does while the reels turn. Heavy characters: a monster drops down behind the reels, takes hold of them (hands first,
-// then the rest of him), stays a while, sinks away again and climbs back to his own place. He never runs in or out at the sides: his
-// place is always the middle, so nothing can leave him standing off the screen. The human villains stand close already, behind the jackpot signs;
+// What the villain does while the reels turn. Heavy characters: a monster lives up close, holding on to the reel frame with both hands, and only
+// drops out of sight to chase the explorer; then he climbs back up in the middle, hands first and then the rest of him. He never runs in or
+// out at the sides, so nothing can leave him standing off the screen. The human villains stand close as well, but behind the jackpot signs;
 // they sink behind the reels and rise again in front of the signs, on their feet, without hanging on to anything.
 import { THREE } from './models.js';
 import { T, tween, wait } from './core.js';
 import { sfx, cry } from './audio.js';
 import { clamp } from './util.js';
+import { CRAFT } from './flight.js';
 // sx, sy: where his hips are on the screen (pixels). k: pixels per stud, so how close he is. pitch: leaning over the reels. lean: sideways.
-const ARM = 3.75; // the longest an arm may get (studs): past that the hand lets go instead of stretching
+const ARM = 4.6; // the longest an arm may get (studs): past that the hand lets go instead of stretching
+const HUNG = { pitch: 0.24 }; // how a monster leans over the reels when nothing is going on
 const STILL = { pitch: 0, lean: 0, turn: 0, hop: 0, cheer: 0 };
 
 export class Acts {
@@ -19,6 +21,8 @@ export class Acts {
   reset() {
     this.id = (this.id || 0) + 1;
     this.name = 'home';
+    this.fit = '';
+    this.perch = null;
     this.out = false;
     this.w = 4;
     this.reach = { l: 0, r: 0 };
@@ -70,6 +74,7 @@ export class Acts {
   } // the scale at which he fills the gap between the reels and the header
   get deep() {
     const v = this.S.villain;
+    if (this.S.region.flight) return 19 * v.size; // the whole balloon comes up with him
     return (v.reach + v.hip + 1.6) * v.size;
   }
   jump(o, front = false) {
@@ -94,7 +99,7 @@ export class Acts {
     this.eye = 0;
     this.nodT = 0;
     this.nods = big ? 3 : 2;
-    if (big && this.ready && (this.name === 'home' || this.name === 'watch')) {
+    if (big && !this.S.villain?.beast && this.ready && (this.name === 'home' || this.name === 'watch')) {
       const id = this.id;
       this.g.cheer = 1;
       wait(1900).then(() => {
@@ -123,8 +128,8 @@ export class Acts {
     }
     if (on && !this.clapping) this.clapT = 0;
     this.clapping = !!on && !!v;
-    if (v?.beast && this.name === 'host' && this.front && this.perch) {
-      this.pose(on ? {} : { pitch: 0.24 });
+    if (v?.beast && (this.name === 'host' || this.name === 'home') && this.front && this.perch) {
+      this.pose(on ? {} : HUNG);
       this.goal.copy(this.perch);
       if (on) this.goal.y += T('acts.clapUp') * v.size;
     } // up close he stands taller for it, so his hands clear the reels
@@ -143,6 +148,10 @@ export class Acts {
     this.id++;
     this.name = 'home';
     this.since = 0;
+    if (this.S.villain?.beast) {
+      this.pose(HUNG);
+      return;
+    }
     this.pose({});
     this.w = 8;
     if (this.front) this.goal.copy(this.low(this.goal));
@@ -164,40 +173,71 @@ export class Acts {
     );
   }
 
-  // Between his own place in the background and the hiding place right below the reels: forward and down in one heavy jump, or back up.
-  async leap(down) {
-    if (!this.S.villain.beast) return this.step(down);
-    const id = this.id,
-      on = () => id === this.id,
-      a = this.off.clone(),
-      b = down ? this.low(this.perchSpot().at) : new THREE.Vector3(),
-      top = 0.9 * this.S.villain.size;
-    this.front = false;
-    this.w = 6;
-    await tween(
-      T('acts.leapMs'),
-      (t) => {
-        if (!on()) return;
-        this.off.lerpVectors(a, b, t);
-        const k = down ? t : 1 - t,
-          y0 = down ? a.y : b.y,
-          y1 = down ? b.y : a.y;
-        this.off.y = y0 + (y1 - y0) * k * k + top * 4 * k * (1 - k);
-        this.goal.copy(this.off);
-        this.vel.set(0, 0, 0);
-      },
-      [0.35, 0.1, 0.65, 0.9],
-    );
-    if (on()) {
-      if (!down) {
-        this.S.impact(0.5);
-        sfx('patter');
-      }
-      this.front = down;
-    }
-    return on();
+  // ---------- a monster's own place: up close, holding on to the reels ----------
+  // Puts him there at once: when a place opens, and whenever the screen changes shape.
+  settle() {
+    const S = this.S,
+      v = S.villain;
+    if (!v?.beast || !v.at || !S.frame || S.finaleOn || (this.name !== 'home' && !(this.name === 'host' && this.perch))) return;
+    const F = S.frame,
+      fit = [S.w, S.h, F.hip, F.top, T('acts.closeSize'), T('acts.torso')].join();
+    if (fit === this.fit) return;
+    this.fit = fit;
+    this.perch = this.perchSpot().at;
+    this.jump(this.perch, true);
+    this.hangOn();
+    if (this.name === 'home') this.pose(HUNG);
+    this.p = { ...this.g };
+    this.reach = { l: 1, r: 1 };
+    this.held = this.grip = 1;
   }
-  // The human way: straight down behind the reels, or up again at his own place.
+  hangOn() {
+    const v = this.S.villain;
+    this.grab = v.at
+      .clone()
+      .add(this.perch)
+      .add(new THREE.Vector3(0, (v.hip + 1.4) * v.size, 0));
+  }
+  // Off he goes after the explorer: he lets go and drops behind the reels.
+  async dive() {
+    const S = this.S,
+      v = S.villain,
+      id = ++this.id;
+    if (!v.at || !S.frame) return;
+    this.name = 'away';
+    this.clapping = false;
+    this.goal.copy(this.low(this.perch || this.off));
+    this.pose({ pitch: -0.05 });
+    this.w = 7;
+    this.letGo(260);
+    await wait(620);
+    if (id !== this.id) return;
+    this.held = this.grip = 0;
+    S.away = 1;
+  }
+  async emerge() {
+    const S = this.S,
+      v = S.villain,
+      id = ++this.id,
+      on = () => id === this.id && S.villain === v && !S.finaleOn;
+    S.away = 0;
+    if (!v.at || !S.frame) return;
+    this.name = 'away';
+    this.perch = await this.rise(on, async (ms) => {
+      await wait(ms);
+      return on();
+    });
+    if (on()) this.stay();
+  }
+  stay() {
+    this.name = 'home';
+    this.since = 0;
+    this.held = 1;
+    this.w = 4;
+    this.pose(HUNG);
+  }
+
+  // A person: straight down behind the reels, or up again at his own place.
   async step(down) {
     const id = this.id,
       on = () => id === this.id,
@@ -216,7 +256,7 @@ export class Acts {
     return on();
   }
   next() {
-    if (!this.bag.length) this.bag = this.S.villain.beast ? ['climb', 'watch', 'watch'] : ['climb', 'watch'];
+    if (!this.bag.length) this.bag = this.S.villain.beast ? ['watch'] : ['climb', 'watch'];
     this.play(this.bag.shift());
   }
 
@@ -236,19 +276,20 @@ export class Acts {
     this.w = 4;
     this.g.cheer = 0;
     if (name === 'watch') {
-      this.pose({ pitch: 0.16 });
-      if (!(await pause(stay * 0.6))) return;
-      this.pose({});
+      this.pose({ pitch: v.beast ? 0.36 : 0.16 }); // a closer look at whoever is playing
+      if (v.beast) cry('idle', T('acts.growlSec'));
+      if (!(await pause(stay * (v.beast ? 0.35 : 0.6)))) return;
+      this.pose(v.beast ? HUNG : {});
       this.name = 'home';
       this.since = 0;
       return;
     }
-    if (!(await this.leap(true)) || !(await pause(150))) return;
+    if (!(await this.step(true)) || !(await pause(150))) return;
     const at = await this.rise(on, pause);
     if (at && (await pause(stay)) && (await this.sink(at, on, pause))) await this.back();
   }
   async back() {
-    if (await this.leap(false)) {
+    if (await this.step(false)) {
       this.w = 4;
       this.goal.set(0, 0, 0);
       this.pose({});
@@ -264,8 +305,14 @@ export class Acts {
     const S = this.S,
       F = S.frame;
     if (!S.villain.beast) {
-      const v = S.villain,
-        k = this.fill() * T('emperor.close'),
+      const v = S.villain;
+      if (S.region.flight) {
+        // The signs hang behind the basket, and it stays between the amounts on them; so most of the balloon fits in above it as well
+        const free = this.gap * (S.w > S.h * 1.3 ? 1.45 : 1.75),
+          k = (free / 5.1 / CRAFT / v.size) * T('flight.size');
+        return { k, at: this.spot(S.w / 2, F.hip - k * v.size * T('flight.high'), k) };
+      }
+      const k = this.fill() * T('emperor.close'),
         z = T('acts.humanSize');
       return { k, at: this.spot(S.w / 2, F.hip + (z - 1) * k * v.reach * v.size, k * z) };
     }
@@ -278,9 +325,9 @@ export class Acts {
       const { at } = this.perchSpot();
       this.jump(this.low(at), true);
       this.pose({});
-      this.w = 5.5;
+      this.w = this.S.region.flight ? 3 : 5.5;
       this.goal.copy(at);
-      if (!(await pause(1150))) return;
+      if (!(await pause(this.S.region.flight ? 1900 : 1150))) return;
       this.pose({ pitch: 0.06 });
       return at;
     }
@@ -293,10 +340,8 @@ export class Acts {
     this.pose({});
     this.reach = { l: 0, r: 0 };
     this.held = this.grip = 1;
-    this.grab = v.at
-      .clone()
-      .add(at)
-      .add(new THREE.Vector3(0, (v.hip + 1.4) * v.size, 0));
+    this.perch = at;
+    this.hangOn();
     const grab = (h) =>
         tween(
           ms * 0.24,
@@ -320,7 +365,7 @@ export class Acts {
     this.g.lean = first === 'l' ? 0.07 : -0.07;
     if (!(await pause(ms * 0.35))) return;
     this.g.lean = 0;
-    this.g.pitch = 0.24;
+    this.g.pitch = HUNG.pitch;
     cry('idle', T('acts.growlSec'));
     return (await pause(ms * 0.25)) && at;
   }
@@ -349,6 +394,7 @@ export class Acts {
     this.reach = { l: 0, r: 0 };
     this.held = this.grip = 0;
     this.pose({});
+    if (v.beast) this.S.away = 0;
     this.jump(this.low(this.perchSpot().at), true);
   }
   host() {
@@ -357,6 +403,13 @@ export class Acts {
     this.hosting = true;
     this.up = Promise.resolve(false);
     if (!v?.at || !S.frame || S.finaleOn) return;
+    if (v.beast && this.front && this.perch && (this.name === 'home' || this.name === 'watch')) {
+      this.id++;
+      this.name = 'host';
+      this.pose(HUNG);
+      this.up = Promise.resolve(true);
+      return;
+    } // he is there already
     const below = this.front && this.name === 'host',
       id = ++this.id,
       on = () => id === this.id && S.villain === v && !S.finaleOn,
@@ -369,10 +422,11 @@ export class Acts {
     this.name = 'host';
     this.up = (async () => {
       if (!below) {
-        if (this.front) {
+        if (this.front || v.beast) {
+          S.away = 0;
           this.held = 0;
           this.jump(this.low(this.perchSpot().at), true);
-        } else if (!(await this.leap(true))) return false;
+        } else if (!(await this.step(true))) return false;
       }
       const at = await this.rise(on, pause);
       if (at) {
@@ -387,6 +441,13 @@ export class Acts {
     this.hosting = false;
     this.toss = { l: 0, r: 0 };
     if (this.name !== 'host') return;
+    if (this.S.villain?.beast) {
+      const up = this.held;
+      this.id++;
+      this.stay();
+      if (!up) await this.emerge();
+      return;
+    }
     const S = this.S,
       v = S.villain,
       id = ++this.id,
@@ -525,8 +586,9 @@ export class Acts {
     this.nodT += dt;
     if (T('acts.everySec') > 0 && this.since > T('acts.everySec') * 1.3 && this.resting && S.mayChase()) this.next();
     // Hidden by the dragon or off on a chase: from there he always comes back to his own place in the middle.
-    const gone = S.strike > 0.62 || S.away > 0.97;
-    if (gone && !this.out && !this.hosting) {
+    const gone = !S.region.flight && (S.strike > 0.62 || S.away > 0.97);
+    this.settle();
+    if (gone && !this.out && !this.hosting && !v.beast) {
       // in a bonus he keeps his place in front and is back there as soon as the dragon has passed
       this.id++;
       this.held = this.grip = 0;
@@ -557,7 +619,7 @@ export class Acts {
     }
     const t = S.time,
       p = this.p,
-      near = this.name === 'home' ? 0.35 : 1,
+      near = this.name === 'home' && !v.beast ? 0.35 : 1,
       arms = Math.max(0, S.arms.l, S.arms.r);
     this.look = (this.look || 0) + (this.eye * 0.2 * near - (this.look || 0)) * Math.min(1, dt * 7);
     const nod = this.nodT < this.nods * 0.62 ? Math.sin((this.nodT / 0.62) * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5 : 0,
@@ -652,7 +714,8 @@ export class Acts {
     v.root.updateWorldMatrix(true, true);
     const { u } = F,
       edge = F.edge + (S.thump || 0),
-      gap = (this.gap || S.w * 0.18) * T('acts.handGap'),
+      calm = this.gap || S.w * 0.18, // where a hand is swung for a throw
+      gap = (this.wide || calm) * T('acts.handGap'),
       q = this.grip,
       out = { over: [] },
       V = (...a) => new THREE.Vector3(...a);
@@ -678,7 +741,7 @@ export class Acts {
       const over = r > 0.55 && free < 0.3 && q > 0.6;
       if (over) out.over.push(set);
       // where the wrist is on the screen, and how the hand is turned: a = 0 fingers up, half a turn = fingers down
-      const x = mix(S.w / 2 + s * gap, S.w / 2 + s * (gap + u * mix(5, 9, wind)), free),
+      const x = S.w / 2 + s * mix(gap, calm + u * mix(5, 9, wind), free),
         y = mix(
           edge + u * mix(mix(11, -6.5, up), T('acts.handY'), curl),
           edge - mix(u * 9, (S.frame.hip - S.frame.top) * 0.56, wind),
@@ -686,28 +749,36 @@ export class Acts {
         ),
         a = mix(mix(0.15, T('acts.handCurl'), curl), mix(1.9, -0.25, wind), free),
         lean = s * mix(T('acts.handLean') * curl, 0.35, free);
-      const wrist = v.body.worldToLocal(V((2 * x) / S.w - 1, 1 - (2 * y) / S.H, near).unproject(c)).sub(m.position);
+      const spot = V((2 * x) / S.w - 1, 1 - (2 * y) / S.H, near).unproject(c),
+        face = new THREE.Quaternion().setFromAxisAngle(
+          V(0, 1, 0),
+          Math.atan2(c.position.x - spot.x, c.position.z - spot.z) * curl * (1 - free),
+        ), // out at the ends the hands turn, to show their backs and not the hole through them
+        wrist = v.body.worldToLocal(spot).sub(m.position);
       {
         const most = ARM * (1 + 0.1 * curl);
         if (wrist.length() > most) wrist.setLength(most);
       }
       const f = V(-Math.sin(lean) * Math.cos(a), Math.cos(a), Math.sin(a)).normalize(),
-        h = V(1, 0, 0).addScaledVector(f, -f.x).normalize(),
-        turn = Bi.clone().multiply(
-          new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(h.clone().cross(f), f.clone().negate(), h)),
-        );
+        h = V(1, 0, 0).addScaledVector(f, -f.x).normalize().applyQuaternion(face);
+      f.applyQuaternion(face);
+      const turn = Bi.clone().multiply(
+        new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(h.clone().cross(f), f.clone().negate(), h)),
+      );
       const back = f.clone().applyQuaternion(Bi).negate(),
         far = wrist.length(),
         hang = 1 - free,
         P = [
           V(-s * 0.2, 0.05, 0),
-          V(s * mix(0.45, 0.7, free), 0.1 - T('acts.elbow') * hang, -0.25 * hang).multiplyScalar(Math.max(1, far * 0.42)),
+          V(s * 0.7, 0.1, 0)
+            .multiplyScalar(Math.max(1, far * 0.42))
+            .lerp(V(wrist.x * 0.6 * T('acts.arch') + s * 0.15, 0.12 * T('acts.arch'), wrist.z * 0.4), hang),
           wrist
             .clone()
-            .addScaledVector(back, Math.max(0.5, far * mix(0.26, 0.34, free)))
-            .add(V(0, -T('acts.elbow') * 0.35 * hang, -0.1 * hang)),
+            .addScaledVector(back, Math.max(0.5, far * 0.34))
+            .lerp(wrist.clone().add(V(0, Math.max(0.5, -wrist.y * 0.62), -0.1)), hang),
           wrist,
-        ]; /* holding on, he hangs from his hands: the arms sag instead of arching up, and the hands are clipped over the edge from above */
+        ]; /* holding on, his arms leave the shoulders sideways, curve round in a wide bow and come down on the hands from above */
       if (q < 1) m.rest.forEach((p, i) => P[i].lerpVectors(p.clone().applyQuaternion(m.quaternion), P[i], q));
       const rest = m.quaternion.clone().multiply(o.hq);
       o.q = null;
@@ -716,7 +787,7 @@ export class Acts {
       m.bend(P);
       set.position.copy(P[3]);
       set.quaternion.copy(rest.slerp(turn, q));
-      set.scale.setScalar(mix(1, 1.12, q));
+      set.scale.setScalar(mix(1, T('acts.handSize') * mix(this.slim || 1, 1, free), q));
       o.P = P;
       if (over) {
         set.updateWorldMatrix(true, false);

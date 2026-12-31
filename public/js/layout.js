@@ -3,7 +3,7 @@ import { cardBack } from './cards.js';
 import { PHONE, $ } from './core.js';
 import { SPR } from './sprites.js';
 import { REGIONS } from './regions.js';
-import { game, fxc, reels, glc, fx, lego, logo } from './shared.js';
+import { game, fxc, reels, glc, fx, logo } from './shared.js';
 
 // ---------- layout ----------
 export let sharp = () => {};
@@ -12,6 +12,7 @@ export function layout() {
     H = innerHeight,
     u = Math.min(W, H) / 100,
     tall = H > W * 1.05;
+  document.body.classList.toggle('wide', !tall); // first, because what is measured below depends on it
   document.body.classList.toggle('snug', PHONE && !tall && W < H * 1.3);
   game.dpr = Math.min(PHONE ? 3 : 2, devicePixelRatio || 1);
   if (W * H * game.dpr * game.dpr > 4.2e6) game.dpr = Math.sqrt(4.2e6 / (W * H));
@@ -34,7 +35,7 @@ export function layout() {
   if (game.stage) reels.buildFrame(game.dpr);
   game.L = { W, H, u, top };
   const stageH = Math.min(H, y + u * 2),
-    more = Math.min(H - stageH, u * 6);
+    more = Math.min(H - stageH, u * 15);
   glc.style.width = W + 'px';
   glc.style.height = stageH + more + 'px';
   glc.style.clipPath = `inset(0 0 ${more}px 0)`; // drawn a little lower than it shows: room for a monster's hands over the reels
@@ -92,16 +93,16 @@ export function layout() {
       (shelf ? cw1 : flat ? 0 : tall ? u * 13 : thin ? Math.min(room, u * 16) : Math.min(u * 24, room - u * 15.5)) + 'px',
     );
   } // the card stands above the reels, or beside them on a wide screen (shelf)
-  document.body.classList.toggle('wide', !tall);
-  set('#pips', { top: y - u * 5.4 });
   if (game.stage) {
     drawTrail();
     const [a, b] = $('#jps').children,
       p = a.getBoundingClientRect(),
       q = b.getBoundingClientRect();
     game.stage.acts.gap = W / 2 - (p.right + q.left) / 2;
+    game.stage.acts.wide = tall ? W * 0.425 : game.stage.acts.gap; // on a tall screen the hands go to the corners, clear of the amounts
+    game.stage.acts.slim = tall ? 0.74 : 1;
     game.stage.signs = [y - jpUp - u * 2.2, Math.min(stageH, y)];
-    game.stage.reelTop = { edge: y - pad * 0.7, board: y - pad * 1.5, end: Math.min(stageH + more, y - pad * 0.7 + u * 9), u };
+    game.stage.reelTop = { edge: y - pad * 0.7, board: y - pad * 1.5, end: stageH + more, u };
   }
   fx.resize(W, H); // a monster holding the reels puts his hands between the jackpot signs
 }
@@ -150,7 +151,7 @@ export function drawTrail() {
     q.translate(x, y);
     q.rotate(on ? 0 : i % 2 ? 0.05 : -0.05);
     if (!up) q.globalAlpha = 0.9;
-    q.drawImage(up ? SPR.cards[i] : (SPR.cardBack ||= cardBack(lego, logo)), -w / 2, -h / 2, w, h);
+    q.drawImage(up ? SPR.cards[i] : (SPR.cardBack ||= cardBack(logo)), -w / 2, -h / 2, w, h);
     q.restore();
     if (on) {
       q.strokeStyle = '#ffd54a';

@@ -3,12 +3,12 @@ import { loadFonts } from './cards.js';
 import { loadParts } from './ldraw.js';
 import { loadMonsters } from './monsters.js';
 import { Sharpness } from './sharpness.js';
-import { PHONE, tick, T, $, mine, connect, skip, setTuning, curveOf, short, load } from './core.js';
+import { PHONE, tick, wait, T, $, mine, connect, skip, setTuning, curveOf, short, load } from './core.js';
 import { initSprites, bakeRegion, SPR } from './sprites.js';
 import { loadDragon } from './dragon.js';
 import { paperCss } from './parchment.js';
 import { Stage } from './stage.js';
-import { setWind, startAudio, music, sfx } from './audio.js';
+import { setWind, startAudio, music, sfx, audition } from './audio.js';
 import { game, reels, fx, g, params, glc } from './shared.js';
 import { sharp, layout } from './layout.js';
 import { waitingWheel, playWhenFree } from './round.js';
@@ -17,7 +17,9 @@ import { tkOn, showState } from './signs.js';
 import { comic, bn, banner, bubble, say1 } from './words.js';
 import { enterRegion, warp } from './journey.js';
 import { preview } from './preview.js';
-import { say, setWin } from './hud.js';
+import { say, setWin, drawPips } from './hud.js';
+import { watch, watched } from './soundlog.js';
+import { builds } from './builds.js';
 import './pages.js';
 
 // ---------- main loop ----------
@@ -61,9 +63,11 @@ function step(dt) {
     g.fillRect(B.x, B.y - 99, B.w, B.h + 199);
     g.globalCompositeOperation = 'source-over';
   }
+  drawPips(g);
   game.stage.paintHands(g, game.L.u);
   fx.draw(g);
 }
+const watchSounds = (on) => watch(on, (list) => game.net?.send({ t: 'heard', list }));
 let shook = false,
   began = performance.now();
 function frame(now) {
@@ -137,6 +141,13 @@ async function boot() {
         game.stage.fitVillain();
       },
       preview: (m) => preview(m.what),
+      builds: async () => {
+        // something was changed on the scene editor: build this place again as soon as nothing is going on
+        await builds(true);
+        while (game.playing || game.busyLocal || game.waiting || game.handpay || game.stage.busy) await wait(300);
+        if (!game.stage.region.party) await enterRegion(game.region, game.held);
+      },
+      sounds: (m) => (m.play ? audition(m.play) : watchSounds(m.on ?? !watched())),
       attract: () => {
         game.idleSince = -Infinity;
       },
@@ -161,6 +172,7 @@ async function boot() {
       },
     });
   };
+  if (params.has('sounds')) watchSounds(true);
   if (params.has('auto')) go();
   else $('#start').addEventListener('click', go, { once: true });
   addEventListener('keydown', (e) => {
@@ -168,6 +180,7 @@ async function boot() {
       e.preventDefault();
       game.net?.send({ t: 'play' });
     }
+    if (e.code === 'KeyS' && !e.repeat) watchSounds(!watched());
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {

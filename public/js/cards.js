@@ -1,6 +1,7 @@
 // The board game's villain cards, redrawn sharp from the 2003 originals: same layout, icons, numbers and black vignette.
 import { asset } from './core.js';
 import { canvas, clamp, rng } from './util.js';
+import { mapBorder, tornPath, trace } from './parchment.js';
 
 const W = 780,
   H = 1200;
@@ -278,32 +279,70 @@ const clover = (g) => {
   g.quadraticCurveTo(4, 24, -8, 38);
   g.stroke();
 };
+// a brown ball with wings, traced from the 2002 Golden Map card
 const wing = (g) => {
-  g.save();
-  g.fillStyle = '#7a3a1c';
-  g.beginPath();
-  g.ellipse(-10, 8, 26, 28, 0.3, 0, 7);
-  g.fill();
-  g.rotate(-0.62);
-  g.fillStyle = '#ffe21a';
-  g.strokeStyle = '#a87a08';
-  g.lineWidth = 2;
-  for (const [x, y, l] of [
-    [-28, -22, 66],
-    [-30, -10, 60],
-    [-30, 2, 52],
-    [-28, 14, 42],
-    [-24, 25, 30],
-  ]) {
+  const fill = (col, path) => {
+    g.fillStyle = col;
     g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + l, y - 3);
-    g.quadraticCurveTo(x + l + 8, y + 5, x + l - 6, y + 10);
-    g.lineTo(x + 2, y + 11);
-    g.quadraticCurveTo(x - 6, y + 6, x, y);
+    path();
+    g.closePath();
     g.fill();
-    g.stroke();
-  }
+  };
+  g.save();
+  g.scale(53 / 455, 53 / 455);
+  g.translate(-535, -545);
+  const back = () => {
+      g.moveTo(312, 362);
+      g.quadraticCurveTo(310, 350, 322, 340);
+      g.lineTo(636, 90);
+      g.quadraticCurveTo(664, 70, 692, 80);
+      g.quadraticCurveTo(700, 96, 698, 116);
+      g.lineTo(380, 380);
+      g.quadraticCurveTo(350, 396, 330, 388);
+      g.closePath();
+      g.moveTo(412, 370);
+      g.lineTo(710, 132);
+      g.quadraticCurveTo(728, 158, 708, 216);
+      g.quadraticCurveTo(690, 266, 640, 306);
+      g.lineTo(560, 372);
+    },
+    front = () => {
+      g.moveTo(512, 368);
+      g.lineTo(906, 208);
+      g.quadraticCurveTo(918, 236, 912, 266);
+      g.lineTo(546, 426);
+      g.quadraticCurveTo(512, 438, 496, 412);
+      g.quadraticCurveTo(484, 382, 512, 368);
+      g.closePath();
+      g.moveTo(424, 490);
+      g.lineTo(914, 284);
+      g.quadraticCurveTo(906, 366, 816, 418);
+      g.lineTo(468, 566);
+      g.quadraticCurveTo(428, 580, 408, 544);
+      g.quadraticCurveTo(392, 508, 424, 490);
+      g.closePath();
+      g.moveTo(342, 636);
+      g.lineTo(792, 432);
+      g.quadraticCurveTo(816, 506, 706, 566);
+      g.lineTo(512, 658);
+      g.lineTo(516, 666);
+      g.lineTo(692, 588);
+      g.quadraticCurveTo(704, 662, 632, 718);
+      g.lineTo(424, 808);
+      g.quadraticCurveTo(330, 832, 292, 768);
+      g.quadraticCurveTo(262, 682, 342, 636);
+    };
+  fill('#96502f', () => g.ellipse(462, 628, 246, 262, 0.1, 0, 7));
+  g.save();
+  g.translate(8, 14);
+  fill('rgba(30,14,2,.55)', back);
+  g.restore();
+  fill('#c48a26', back);
+  g.save();
+  g.translate(10, 18);
+  fill('rgba(30,14,2,.6)', front);
+  g.restore();
+  fill('#fbd618', front);
   g.restore();
 };
 // breastplate with a star, traced from the 2002 Golden Sword card
@@ -410,7 +449,7 @@ const minifig = (g) => {
 // The three factors, in the order the cards print them.
 export const FACTORS = [
   ['LUCK', '#c8dc28', '#5a7a10', clover],
-  ['SPEED', '#4a9a2c', '#1c5212', wing],
+  ['SPEED', '#459a3c', '#1d5524', wing],
   ['STRENGTH', '#b8322a', '#6e1410', armour],
 ];
 export function factorIcon(i, size = 128) {
@@ -451,7 +490,7 @@ export function cardFront(R, figure) {
   for (const y of [726, 848, 970, 1090]) line(100, y, 480, y);
   line(258, 726, 258, 1090);
   badge(g, 178, 787, 53, '#c8dc28', '#5a7a10', clover);
-  badge(g, 178, 909, 53, '#4a9a2c', '#1c5212', wing);
+  badge(g, 178, 909, 53, '#459a3c', '#1d5524', wing);
   badge(g, 178, 1030, 53, '#b8322a', '#6e1410', armour);
   g.save();
   shadow(g, 8);
@@ -502,66 +541,145 @@ export function cardFront(R, figure) {
   g.fillText('\u00a9 2002 The LEGO Group', 100, 1124);
   return clip(c);
 }
-export function cardBack(lego, logo) {
+// The back, after a scan of an original card: the map sheet on old planks, and nothing but the logo on it.
+export function cardBack(logo) {
   const c = canvas(W, H),
-    g = c.getContext('2d');
-  g.drawImage(paper(31), 0, 0);
-  g.strokeStyle = 'rgba(122,28,16,.8)';
-  g.lineWidth = 9;
-  g.setLineDash([34, 22]);
-  g.beginPath();
-  g.moveTo(150, 1010);
-  g.bezierCurveTo(330, 900, 200, 830, 400, 850);
-  g.bezierCurveTo(640, 870, 520, 1010, 622, 960);
-  g.stroke();
-  g.setLineDash([]);
-  g.lineWidth = 15;
-  g.lineCap = 'round';
-  g.strokeStyle = '#a81a10';
-  g.beginPath();
-  g.moveTo(600, 932);
-  g.lineTo(650, 988);
-  g.moveTo(650, 932);
-  g.lineTo(600, 988);
-  g.stroke();
+    g = c.getContext('2d'),
+    r = rng(31);
+  // planks: each its own brown, with grain that bends around a few knots
+  const im = g.createImageData(W, H),
+    p = im.data,
+    seams = [96, 212, 382, 588, 690],
+    knots = [
+      [398, 44, 26],
+      [44, 768, 34],
+      [724, 632, 40],
+      [62, 300, 20],
+      [716, 180, 18],
+    ],
+    tone = seams.concat(W).map(() => 0.88 + 0.24 * r());
+  for (let y = 0, i = 0; y < H; y++)
+    for (let x = 0; x < W; x++, i += 4) {
+      const n = seams.findIndex((q) => x < q),
+        k = n < 0 ? seams.length : n;
+      let gx = x + 7 * Math.sin(y * 0.009 + k * 2) + 3 * Math.sin(y * 0.031 + k),
+        dark = 0;
+      for (const [kx, ky, kr] of knots) {
+        const dx = x - kx,
+          dy = (y - ky) * 0.55,
+          d = Math.hypot(dx, dy) / kr;
+        gx += (Math.sign(dx) * kr * 0.9) / (1 + d * d);
+        dark = Math.max(dark, 1 - smooth((d - 0.35) / 0.75));
+      }
+      const grain =
+          0.5 +
+          0.22 * Math.sin(gx * 0.55 + k) +
+          0.18 * Math.sin(gx * 1.37 + 0.02 * y) +
+          0.14 * Math.sin(gx * 0.21 + 2 * k) +
+          (r() - 0.5) * 0.16,
+        gap = Math.min(...seams.map((q) => Math.abs(x - q - 1.5 * Math.sin(y * 0.02 + q)))),
+        v = tone[k] * (0.62 + 0.5 * grain) * (1 - 0.82 * dark) * (0.25 + 0.75 * smooth(gap / 6));
+      p[i] = 122 * v;
+      p[i + 1] = 88 * v;
+      p[i + 2] = 72 * v;
+      p[i + 3] = 255;
+    }
+  g.putImageData(im, 0, 0);
+  const [x, y, w, h] = [88, 104, 604, 1000];
   g.save();
-  g.translate(W / 2, 600);
-  g.globalAlpha = 0.22;
-  g.fillStyle = '#3a240a';
-  for (let i = 0; i < 16; i++) {
-    g.save();
-    g.rotate(i * 0.3927);
-    g.beginPath();
-    g.moveTo(0, i % 2 ? -190 : i % 4 ? -250 : -330);
-    g.lineTo(26, -40);
-    g.lineTo(-26, -40);
-    g.fill();
-    g.restore();
+  const o = canvas(W, H),
+    t = o.getContext('2d'),
+    P = tornPath(x, y, w, h, 15, 12);
+  trace(t, P);
+  t.fillStyle = '#dcb67e';
+  t.fill();
+  // fine speckles, as on the printed paper: noise in three sizes
+  const speck = (n, k) => {
+    const q = canvas(Math.ceil(W / n), Math.ceil(H / n)),
+      z = q.getContext('2d'),
+      m = z.createImageData(q.width, q.height);
+    for (let i = 0; i < m.data.length; i += 4) {
+      const v = r();
+      m.data.set(v < 0.5 ? [120, 66, 22, (0.5 - v) * 510 * k] : [255, 226, 160, (v - 0.5) * 510 * k], i);
+    }
+    z.putImageData(m, 0, 0);
+    t.globalCompositeOperation = 'source-atop';
+    t.imageSmoothingQuality = 'high';
+    t.drawImage(q, 0, 0, q.width * n, q.height * n);
+  };
+  speck(90, 0.22);
+  speck(26, 0.2);
+  speck(9, 0.34);
+  t.save();
+  t.globalAlpha = 0.72;
+  mapBorder(t, x + 15, y + 18, w - 30, h - 36, 11);
+  t.restore();
+  speck(5, 0.3);
+  // scorched rim, with a few holes burnt in from the side
+  t.lineJoin = 'round';
+  for (const [wd, al] of [
+    [34, 0.1],
+    [20, 0.16],
+    [11, 0.35],
+    [5, 0.6],
+  ]) {
+    trace(t, P);
+    t.lineWidth = wd;
+    t.strokeStyle = `rgba(58,34,14,${al})`;
+    t.stroke();
   }
-  g.lineWidth = 10;
-  g.strokeStyle = '#3a240a';
-  for (const r of [150, 270]) {
-    g.beginPath();
-    g.arc(0, 0, r, 0, 7);
-    g.stroke();
+  for (const [hx, hy, hr] of [
+    [x + w, y + 262, 26],
+    [x + w, y + 690, 22],
+    [x + w - 4, y + 16, 28],
+    [x, y + 520, 18],
+    [x + 236, y, 24],
+    [x, y + 880, 14],
+  ]) {
+    const G = t.createRadialGradient(hx, hy, hr * 0.2, hx, hy, hr * 1.7);
+    G.addColorStop(0, 'rgba(24,14,8,.95)');
+    G.addColorStop(0.4, 'rgba(40,24,12,.6)');
+    G.addColorStop(1, 'rgba(70,40,16,0)');
+    t.fillStyle = G;
+    t.fillRect(hx - 60, hy - 60, 120, 120);
   }
+  g.drawImage(o, 0, 0);
   g.restore();
-  finish(c);
-  g.save();
-  shadow(g, 26, 0, 12, 'rgba(0,0,0,.8)');
-  if (lego?.complete) {
-    g.fillStyle = '#d01012';
-    g.fillRect(W / 2 - 142, 253, 284, 284);
-    g.save();
-    g.shadowColor = 'transparent';
-    g.drawImage(lego, W / 2 - 145, 250, 290, 290);
-    g.restore();
+  // where it was folded: twice across and once down
+  for (const [fx, fy, fw, fh] of [
+    [x + 8, 418, w - 16, 9],
+    [x + 8, 792, w - 16, 9],
+    [388, y + 8, 9, h - 16],
+  ]) {
+    const G = fw > fh ? g.createLinearGradient(0, fy, 0, fy + fh) : g.createLinearGradient(fx, 0, fx + fw, 0);
+    G.addColorStop(0, 'rgba(90,50,14,0)');
+    G.addColorStop(0.45, 'rgba(90,50,14,.26)');
+    G.addColorStop(0.55, 'rgba(255,236,190,.4)');
+    G.addColorStop(1, 'rgba(255,236,190,0)');
+    g.fillStyle = G;
+    g.fillRect(fx, fy, fw, fh);
   }
   if (logo?.complete) {
-    const h = 280,
-      w = h / 0.741;
-    g.drawImage(logo, W / 2 - w / 2, 570, w, h);
+    const lw = 486,
+      lh = lw * (logo.naturalHeight / logo.naturalWidth);
+    g.drawImage(logo, W / 2 - lw / 2, 588 - lh / 2, lw, lh);
   }
+  g.save();
+  g.translate(56, 1096);
+  g.rotate(-Math.PI / 2);
+  g.fillStyle = 'rgba(12,8,6,.85)';
+  g.font = '27px Label, Arial, sans-serif';
+  g.fillText('4189436 12/18', 0, 8);
   g.restore();
+  // the black edge of the card, a little worn
+  const im2 = g.getImageData(0, 0, W, H),
+    q = im2.data;
+  for (let yy = 0, i = 0; yy < H; yy++)
+    for (let xx = 0; xx < W; xx++, i += 4) {
+      const k = smooth((edge(xx, yy, 30, 32, W - 30, H - 32, 26) + 5) / 9),
+        n = r() * 26;
+      for (let j = 0; j < 3; j++) q[i + j] = q[i + j] * (1 - k) + (14 + n) * k;
+    }
+  g.putImageData(im2, 0, 0);
   return clip(c);
 }

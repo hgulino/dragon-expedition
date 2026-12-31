@@ -11,7 +11,7 @@ import { attracting, stopAttract } from './attract.js';
 import { tkOn } from './signs.js';
 import { outOn, riskItAll, showSaver } from './endings.js';
 import { closeCommission, closeMenu } from './pages.js';
-import { guardianCard } from './journey.js';
+import { guardianCard, enterRegion } from './journey.js';
 import { land, luck, lineWins, holdFeature, freeGames, low } from './bonus.js';
 
 export const wheelTools = {
@@ -139,7 +139,8 @@ async function playRound(r) {
     low(false);
     game.stage.acts.unhost();
     reels.useGiant = false;
-    fx.wall = fx.runner = null;
+    fx.wall = fx.runner = fx.lift = null;
+    if (game.stage.region.flight) await enterRegion(game.region, game.held);
     fx.fountain = 0;
     pips(null);
     bn.style.display = 'none';

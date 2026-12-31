@@ -1,6 +1,6 @@
 import { T, curveOf, tween, wait, short, LABEL, TITLE } from './core.js';
 import { SPR } from './sprites.js';
-import { sfx, spinLoop } from './audio.js';
+import { sfx, spinLoop, lastPlace } from './audio.js';
 import { REGIONS } from './regions.js';
 import { drawParchment, mapBorder } from './parchment.js';
 
@@ -316,10 +316,17 @@ export class Reels {
     }
   }
   exitHold() {
-    this.holdCells = null;
+    this.holdCells = this.final = null;
     this.pops.clear();
   }
-  async holdSpin(land, onLand) {
+  // Only one place is empty: everything else goes dark around it.
+  aimLast() {
+    const s = this.holdCells.flat().find((q) => !q.locked);
+    this.final = { c: s.col, r: s.row, t0: this.time, heat: 0, turn: 0 };
+    return this.center(s.col, s.row);
+  }
+  // onHeat(0..1): the last place is spinning and the drum roll is building
+  async holdSpin(land, onLand, onHeat) {
     const open = this.holdCells.flat().filter((s) => !s.locked),
       filled = 15 - open.length;
     sfx('spin');
@@ -330,13 +337,30 @@ export class Reels {
     let n = filled;
     for (const s of open) {
       const o = land.find((x) => x.c === s.col && x.r === s.row);
-      if (open.length <= 2) {
+      if (this.final) {
+        const ms = T('hold.finalMs');
+        s.glow = 1;
+        lastPlace.build(ms);
+        await tween(
+          ms,
+          (t) => {
+            this.final.heat = t;
+            s.boost = 1 - 0.72 * Math.max(0, (t - 0.55) / 0.45); // towards the end it only crawls
+            onHeat?.(t);
+          },
+          null,
+          true,
+        );
+        lastPlace.cut();
+        spinLoop(false);
+      } else if (open.length <= 2) {
         s.glow = 1;
         sfx('tease', T('hold.lastTeaseMs'));
         await wait(T('hold.lastTeaseMs'), true);
       } else await wait(T('hold.staggerMs'), true);
       const job = s.stop([o || { s: 'blank' }]).then(() => {
         s.glow = 0;
+        if (this.final) this.final.heat = 0;
         if (!o) return;
         s.locked = true;
         this.kick = T('reel.thump') * 1.6;
@@ -365,6 +389,7 @@ export class Reels {
   update(dt) {
     this.time += dt;
     this.kick *= Math.exp(-dt * 16);
+    if (this.final) this.final.turn += dt * (4 + 16 * this.final.heat);
     this.strips.forEach((s) => s.update(dt));
     // while the reels rest, every now and then one of the characters does something
     const me = this.idler,
@@ -400,6 +425,32 @@ export class Reels {
   }
 
   // ----- drawing -----
+  // The last empty place: all the others in the dark, and a gold frame that beats faster and faster.
+  spotlight(g, x, y, W, H) {
+    const { cw, ch } = this.L,
+      f = this.final,
+      a = Math.min(1, (this.time - f.t0) * 2.5),
+      beat = 0.5 + 0.5 * Math.sin(f.turn),
+      l = x + f.c * cw,
+      t = y + f.r * ch;
+    g.fillStyle = `rgba(6,2,4,${a * (0.58 + 0.2 * f.heat)})`;
+    g.beginPath();
+    g.rect(x, y, W, H);
+    g.rect(l, t, cw, ch);
+    g.fill('evenodd');
+    g.lineJoin = 'round';
+    for (const [w, c, o] of [
+      [0.2, '#ff8a1e', 0.18 + 0.3 * f.heat],
+      [0.11, '#ffc23a', 0.45],
+      [0.045, '#fff3c0', 1],
+    ]) {
+      g.globalAlpha = a * o * (0.45 + 0.55 * beat);
+      g.strokeStyle = c;
+      g.lineWidth = cw * w;
+      g.strokeRect(l + cw * 0.02, t + cw * 0.02, cw * 0.96, ch - cw * 0.04);
+    }
+    g.globalAlpha = 1;
+  }
   label(g, it, x, y, s) {
     const t = it.j ? it.j.toUpperCase() : short(it.v),
       size = s * (it.j ? 0.21 : t.length > 5 ? 0.2 : t.length > 3 ? 0.24 : 0.3);
@@ -575,6 +626,7 @@ export class Reels {
     sh.addColorStop(1, 'rgba(0,0,0,.55)');
     g.fillStyle = sh;
     g.fillRect(x, y, W, H);
+    if (this.final) this.spotlight(g, x, y, W, H);
     g.restore();
     if (hl) {
       g.fillStyle = `rgba(4,2,8,${0.42 * Math.min(1, (this.time - hl.t0) * 5)})`;

@@ -104,8 +104,50 @@ He cannot change the odds of the Grand: whether a Hold & Spin fills all 15 place
 `POUND` (chance that he pounds). `runtime\node.exe server\simulate.js` shows the payback after a change. "Villain throws chests" and "Villain pounds
 the reels" on `/tune.html` play them without a bonus.
 
+Monsters stand right up against the reels all the time: in front of the jackpot signs, their arms in a wide arc, a hand on each end of the frame. They only let go
+for a chase. Size and hands: "Chang Wu + guardian" on `/tune.html`.
+
 Human villains (Sinister, Ngan Pa, Chang Wu) stand behind the jackpot signs. For a bonus, a golf clap and now and then in between they sink behind the reels
 and rise again in front of the signs.
+
+## Free Games
+
+The total is drawn first, then the reels are dealt to match it: lines of the same symbols that add up to it. A round of Free Games never pays 0.
+What a round is worth, and how often, is in `WORTH` in `server/math.js`.
+
+## Everest: the Aero Nomad
+
+On Mount Everest the bonuses are not Ngan Pa's. The balloon of set 7415 comes up over the whole screen, and when it has passed everybody is in the air, with Dr. Kilroy
+at the burner cord. Lord Sinister's biplane buzzes them ("VROOOOM!"), and when the winnings are counted he ends up in the snow ("SPLUUUFF!"), as in the comic in the
+instructions of the set. The balloon is built from the real parts: canopy 2598 (twice), rigging 6057, ladder 6020, railing 30056, propeller 15790.
+"Everest airlift" on `/tune.html` plays it and has the size, height, camera angle, speed, swaying and how often the plane comes. The code is in `public/js/flight.js` (balloon, plane, mountains)
+and `public/js/liftoff.js` (what covers the screen).
+
+### "Soft Matte": the style of the painted mountains
+
+A name to use when asking for more backgrounds like these. It means:
+
+- few, big, rounded shapes with blunt, lopsided summits; no needle peaks
+- soft streaks running downhill in blue shadow, with a pale rim where the light catches a ridge
+- the snow breaks up into frosted grey rock at the foot of the same mountain, never as separate dark mountains
+- haze between the layers: the farther away, the paler and bluer
+- no hard edges and no small detail, so nothing competes with what is in front
+
+The layers are pictures in `public/art/flight`: `sky`, `far`, `mid`, `near`, `crag`, `cloud` (webp with transparency, left and right edges join). Any of them can be replaced by a picture
+of your own with the same name and size. `tools/backdrop.mjs` paints them.
+
+## Your own LEGO builds in the background
+
+Open `/scenes.html` on this server (the tuning page links to it), pick a place, and drop in a model from BrickLink Studio or another LDraw program: `.io`, `.ldr` or `.mpd`. Use the `.io` file if you
+have it; an `.ldr` export leaves out groups inside groups. Drag the model to its spot, turn and scale it, hide parts of the built-in scenery if they are in the way, and save. The game shows it right away.
+
+Saving makes the model light enough for a tablet: faces nobody can see are thrown away and the shading in corners is worked out once and stored. It stays a real 3D model, so
+the camera, the light and the seasons still act on it. Parts come from the LDraw library that Studio installs on the PC. Your models are in the folder `builds`; keep it when you update.
+
+## Which sound is playing?
+
+"Sounds: what is playing" on `/tune.html` puts a list on the main screen: every sound with its cue, file and loudness while it plays. The same lines go to the browser's
+console (F12). Then change the file or loudness in `public/js/sounds.js`.
 
 ## The celebration
 
@@ -121,20 +163,9 @@ the jackpot and hand pay screens, the deck and the menu. The first picture, set 
 
 ## Who chases whom
 
-The human villains stand right behind the reels; the monsters (Tygurah, Yeti, Jun-Chi) stand further back, seen whole. Now and then the villain chases the explorer across the background. In "Luck has arrived" it is the other way round.
-
-Now and then a monster jumps down behind the reels, takes hold of them (hands first), pulls himself up in front of the signs and the trail, stays
-a while and goes back. He always does this in the middle, never from the sides. The sliders "Stays close", "Monsters up close: size", "Monsters:
-jump down" and "Monsters: climb up" are on `/tune.html`.
-
-| Place | Villain | Explorer |
-|---|---|---|
-| Tygurah's Roar | Tygurah | Dr. Kilroy |
-| Scorpion Palace | Lord Sinister | Pippin Reed (safari) |
-| Yeti's Hideout | Yeti | Pippin Reed (winter) |
-| Temple of Mount Everest | Ngan Pa | Johnny Thunder (winter) |
-| Passage of Jun-Chi | Jun-Chi | Johnny Thunder |
-| Dragon Fortress | Emperor Chang Wu | Jing Lee |
+The human villains stand right behind the reels, behind the jackpot signs. The monsters (Tygurah, Yeti, Jun-Chi) stand in front of the signs and hold on to the reels. Now and then
+the villain chases the explorer across the background; in "Luck has arrived" it is the other way round. For a chase a monster lets go, drops behind the reels and
+runs in the distance. Afterwards he climbs up again in the middle: his hands first, then the rest of him. He never comes in from the sides.
 
 On `/tune.html`: "Villains: height", "Monsters: height", how close each stands, how often he chases (0 = never), how fast, and a "Play: Chase" button. Faces and shirts are drawn in
 `public/js/prints.js`.
@@ -218,6 +249,8 @@ The alert repeats every minute (up to 10 times) until you press **Prize handed o
 | Characters and gear | `public/js/cast.js`, `public/js/models.js` |
 | Dragon | `public/js/dragon.js`; how he flies in from the side: `nearDragon` in `public/js/stage.js` |
 | What the villains do during spins (climb, peek, run, nod) | `public/js/acts.js` |
+| The Aero Nomad over the mountains | `public/js/flight.js`, `public/js/liftoff.js`; paintings in `public/art/flight`, painted by `tools/backdrop.mjs` |
+| Your own LEGO builds | `/scenes.html`; code in `public/js/editor.js`, `public/js/bake.js`, `server/ldraw.js` |
 | LEGO flames, 12 poses a second | `public/js/flame.js` |
 | Game over: the villain with his revolver, scimitar, fists or (Chang Wu) his two guards, the running explorers, Lord Sinister's golf clap and his hook | `public/js/gameover.js` |
 | Finale: inside the temple | `public/js/finale.js` |
@@ -253,7 +286,7 @@ QR codes: qrcode-generator by Kazuhiko Arase, MIT License.
 ## Your own music
 
 During bonuses three swing records play through an old radio: Sing, Sing, Sing (Hold & Spin), In the Mood (Free Games) and Jumpin' at the Woodside
-(Grand, finale and hand pay). A song hops between matching beats, so it lasts exactly as long as the bonus. Long drum breaks are cut down to a short fill: `cuts` in `public/audio/radio/radio.json` lists them by beat, and the first of `starts` is where a song begins. At the end it jumps to its own
+(Grand, finale and hand pay). A song hops between matching beats, so it lasts exactly as long as the bonus. Long drum breaks are cut down to a short fill: `cuts` in `public/audio/radio/radio.json` lists them by beat, and the first of `starts` is where a song begins. When only one place is empty in Hold & Spin, the band breaks off and its drummer plays a roll that builds with every spin (`public/js/drums.js`; `drums` in `radio.json` holds the loop and the strokes; length and loudness under Hold & Spin on `/tune.html`). At the end it jumps to its own
 ending; if that would not join cleanly, the needle is scratched off the record. Speed, loudness, age and static are under **Bonus radio** on `/tune.html`.
 
 Effects are recordings from your "Miscellaneous - Sound Effects" folder, copied to `public/audio/fx`. To pick another one, copy it there and put its name in `public/js/sounds.js`.

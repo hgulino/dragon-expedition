@@ -124,9 +124,12 @@ export function showState(s) {
   fx.coin = 'stud' + stud.v;
   document.documentElement.style.setProperty('--stud', stud.css);
   document.documentElement.style.setProperty('--studd', stud.dark);
-  $('.mini b').textContent = comma(s.jackpots.mini);
-  $('.minor b').textContent = comma(s.jackpots.minor);
-  $('.major b').textContent = comma(s.jackpots.major);
+  for (const j of ['mini', 'minor', 'major']) {
+    const b = $(`.${j} b`),
+      t = comma(s.jackpots[j]);
+    b.textContent = t;
+    b.style.fontSize = t.length > 7 ? `calc(var(--u) * ${27 / t.length})` : ''; // long amounts shrink to fit beside him
+  }
   const gb = $('#grand b');
   gb.textContent = s.sign.name;
   $('#grand i').textContent = s.sign.label;

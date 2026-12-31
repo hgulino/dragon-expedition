@@ -22,6 +22,15 @@ const ATTACH = n('lego_attach_large_0', 4, 6, 7, 8),
   GRUNT = ['asian_grunt', 'deepvox_grunt', 'medvox_grunt', 'enemy_grunt'],
   GULL = n('seagull_squawk_0', 1, 2, 3, 4),
   HORSE = n('horse_idle_0', 1, 2, 3, 4);
+// Every explorer's voice. panic: short frightened noises while they run, scream: long ones for when it is over.
+const VOICE = {
+  kilroy: { panic: n('phobia_indysdad_', 1, 2, 3), scream: ['maledeath2', 'british_death'] },
+  johnny: { panic: [...n('phobia_indy_', 1, 2, 3), 'malepain2'], scream: ['ij_death', 'maledeath1'] },
+  pippin: { panic: [...n('phobia_willie_', 1, 2, 3), 'woman_hurt_damagetaken_03'], scream: ['scream3a', 'scream3c', 'scream4b'] },
+  jinglee: { panic: ['asian_hurt', 'asian_grunt'], scream: ['asian_death'] },
+  sinister: { panic: ['deepvox_hurt', 'medvox_hurt'], scream: ['deepvox_hurt'] },
+};
+const voice = (who) => VOICE[who.replace(/Winter|Safari/, '')] || VOICE[who === 'nganpa' || who === 'strawGuard' ? 'jinglee' : 'johnny'];
 const semi = (k) => 2 ** (k / 12),
   MAJOR = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24];
 
@@ -141,15 +150,24 @@ export const SOUND = {
     p('sword_impact1', 0.6, { at: 0.09 });
   },
   punch: (p) => p(['punch1', 'punch3'], 0.9, { vary: 0.08 }),
+  // somebody is frightened out of their wits, or screams. who: as in cast.js, pan: -1 left to 1 right
+  panic: (p, who, v = 0.8, pan = 0) => p(voice(who).panic, v, { vary: 0.05, pan, wet: 0.15 }),
+  scream: (p, who, v = 1, pan = 0) => p(voice(who).scream, v, { vary: 0.04, pan, wet: 0.3 }),
   // an explorer falls to pieces: 0 = Dr. Kilroy, 1 = Johnny Thunder, 2 = Pippin Reed
-  breakup: (p, i = 0) => {
-    p(['british_death', 'indy_death_damage_taken10', 'woman_death_damagetaken_01'][i], 0.9);
+  breakup: (p, i = 0, pan = 0) => {
+    p(voice(['kilroy', 'johnny', 'pippin'][i]).scream, 1, { vary: 0.04, pan, wet: 0.3 });
     p(['fallapart01', 'fallapart04'][i % 2], 1);
     p('coinsland', 0.5, { at: 0.25 });
   },
   fire: (p) => {
     p('ij_fireignite', 0.7);
     p(ERUPT, 0.55, { wet: 0.2 });
+  },
+
+  // the Aero Nomad: a burst of gas, longer the harder he pulls
+  burner: (p, n = 1) => {
+    p('ij_fireignite', 0.3 + 0.25 * Math.min(1, n), { vary: 0.06 });
+    p('ij_fireroarloop', 0.2 + 0.25 * Math.min(1, n), { at: 0.06, ms: 700 + 700 * n, fade: 0.35, rate: 1.25, vary: 0.05 });
   },
 
   // ---------- temple ----------
@@ -203,6 +221,7 @@ export const SOUND = {
     p('book_page_turn_04', 0.8, { at: 0.15 });
   },
   trail: (p, ms = 2100) => p('plane_trimotor_ext_lp_m', 0.38, { ms, fade: 0.45, rate: 0.92, to: 1.04 }), // the propeller plane flying the red line
+  buzz: (p) => p('plane_trimotor_ext_lp_m', 0.42, { ms: 3100, fade: 0.9, rate: 1.2, to: 0.86 }), // Lord Sinister's biplane passing the balloon
   stamp: (p) => {
     p('stone_slab_drop_01', 0.9);
   },
