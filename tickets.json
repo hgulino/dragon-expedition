@@ -1,6 +1,6 @@
 {
-  "next": 28,
-  "nextPhone": 4,
+  "next": 33,
+  "nextPhone": 5,
   "dayStart": 1798560847250,
   "showStart": 1798560847250,
   "tickets": [
@@ -381,6 +381,76 @@
       "practice": false,
       "void": false,
       "won": false
+    },
+    {
+      "n": 28,
+      "code": "AC6EQX99PW",
+      "value": 868234320,
+      "spins": 71,
+      "from": "big",
+      "at": 1798690420661,
+      "phone": "58dc22f6666e08e3ea7121e26c82f50e",
+      "claimedAt": 1798690507518,
+      "done": true,
+      "practice": false,
+      "void": false,
+      "won": false
+    },
+    {
+      "n": 29,
+      "code": "J3AVU8XXJ7",
+      "value": 254150140,
+      "spins": 36,
+      "from": "big",
+      "at": 1798691424917,
+      "phone": "58dc22f6666e08e3ea7121e26c82f50e",
+      "claimedAt": 1798691594659,
+      "done": true,
+      "practice": false,
+      "void": false,
+      "won": false
+    },
+    {
+      "n": 30,
+      "code": "RCQ8KNEEQK",
+      "value": 28179300,
+      "spins": 99,
+      "from": "big",
+      "at": 1798692851061,
+      "phone": "58dc22f6666e08e3ea7121e26c82f50e",
+      "claimedAt": 1798692862305,
+      "done": true,
+      "practice": false,
+      "void": false,
+      "won": false
+    },
+    {
+      "n": 31,
+      "code": "UJ77JDJQ6Y",
+      "value": 542522000,
+      "spins": 110,
+      "from": "big",
+      "at": 1798695263861,
+      "phone": "52121e806c447b9f2dc2682ece5d2c6b",
+      "claimedAt": 1798695290343,
+      "done": true,
+      "practice": false,
+      "void": false,
+      "won": false
+    },
+    {
+      "n": 32,
+      "code": "GQ8XUFM4RJ",
+      "value": 13575530,
+      "spins": 88,
+      "from": "big",
+      "at": 1798696218466,
+      "phone": "a3ea2e6e8a262cff4ac2a00d92ee5f6e",
+      "claimedAt": 1798696230146,
+      "done": true,
+      "practice": false,
+      "void": false,
+      "won": false
     }
   ],
   "phones": {
@@ -389,20 +459,20 @@
       "name": "Hunter",
       "device": "Android phone",
       "first": 1798560877031,
-      "last": 1798656891919,
+      "last": 1798706340326,
       "game": {
-        "credits": 0,
+        "credits": 61128120,
         "bet": {
-          "lines": 50,
-          "mult": 1,
-          "denom": 10
+          "lines": 25,
+          "mult": 5,
+          "denom": 10000
         },
-        "major": 10031.650000000005,
-        "region": 0,
+        "major": 10050.150000000005,
+        "region": 4,
         "grandLeft": 1,
         "handpay": null,
         "pending": null,
-        "nextId": 1450,
+        "nextId": 1522,
         "dry": [],
         "rules": 2,
         "power": [
@@ -410,16 +480,16 @@
           10,
           10
         ],
-        "played": 0,
+        "played": 71,
         "phone": null,
         "wins": [],
         "stats": {
-          "spins": 1441,
-          "features": 115,
+          "spins": 1512,
+          "features": 119,
           "grands": 0,
-          "lucks": 35
+          "lucks": 37
         },
-        "spun": false,
+        "spun": true,
         "warped": false,
         "finished": false,
         "ticketNo": null
@@ -463,10 +533,18 @@
     },
     "58dc22f6666e08e3ea7121e26c82f50e": {
       "no": 3,
-      "name": "Klawoowoo",
+      "name": "Meagan",
       "device": "iPhone",
       "first": 1798599936045,
-      "last": 1798610810030,
+      "last": 1798694745531,
+      "game": null
+    },
+    "52121e806c447b9f2dc2682ece5d2c6b": {
+      "no": 4,
+      "name": "Brickrad",
+      "device": "iPhone",
+      "first": 1798695290343,
+      "last": 1798695290343,
       "game": null
     }
   }
