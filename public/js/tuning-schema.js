@@ -51,6 +51,8 @@ export const SCHEMA = {
   'hold.spinMs': num('Hold & Spin', 'Respin time (ms)', 850, 200, 3000, 10),
   'hold.staggerMs': num('Hold & Spin', 'Delay between cells stopping (ms)', 60, 0, 300, 5),
   'hold.lastTeaseMs': num('Hold & Spin', 'Extra suspense on the last two places (ms)', 900, 0, 4000, 50),
+  'hold.finalMs': num('Hold & Spin', 'Very last place: how long the drum roll builds (ms)', 2800, 500, 8000, 50),
+  'hold.drums': num('Hold & Spin', 'Very last place: drum loudness', 1, 0, 3, 0.05),
   'hold.windupMs': num('Hold & Spin', 'Villain throws chests: swinging his arm back (ms)', 750, 200, 3000, 10),
   'hold.throwMs': num('Hold & Spin', 'Villain throws chests: flight time (ms)', 620, 150, 2500, 10),
   'hold.collectMs': num('Hold & Spin', 'Collect: flight time per chest (ms)', 430, 100, 1500, 10),
@@ -101,8 +103,6 @@ export const SCHEMA = {
 
   'emperor.close': num('Chang Wu + guardian', 'Villains: how close (1 = fills the space)', 1, 0.4, 1.5, 0.02),
   'emperor.height': num('Chang Wu + guardian', 'Villains: height', 0, -4, 4, 0.05),
-  'monster.height': num('Chang Wu + guardian', 'Monsters: height', 0, -4, 4, 0.05),
-  'monster.close': num('Chang Wu + guardian', 'Monsters: how far forward', 0, -4, 8, 0.1),
   'acts.everySec': num('Chang Wu + guardian', 'Rests this long before doing something new (seconds, 0 = never moves)', 16, 0, 120, 1),
   'acts.closeSize': num('Chang Wu + guardian', 'Monsters up close: size (1 = fills the space above the reels)', 0.76, 0.4, 1.2, 0.02),
   'wheel.spinMs': num('Treasure wheel', 'The wheel turns for (ms)', 5600, 1000, 15000, 100),
@@ -136,24 +136,24 @@ export const SCHEMA = {
     3.4,
     0.05,
   ),
-  'acts.handY': num('Chang Wu + guardian', 'Hands on the reels: height (less = higher)', -3, -12, 5, 0.1),
+  'acts.handY': num('Chang Wu + guardian', 'Hands on the reels: height (less = higher)', -6, -12, 5, 0.1),
   'acts.clapHz': num('Chang Wu + guardian', 'Golf clap: claps a second', 2.1, 0.5, 5, 0.1),
   'acts.clapUp': num('Chang Wu + guardian', 'Golf clap, monsters up close: how much taller they stand', 0.4, 0, 4, 0.05),
   'acts.clapY': num('Chang Wu + guardian', 'Golf clap, monsters: height of the hands', 0.1, -2, 2, 0.05),
   'acts.clapZ': num('Chang Wu + guardian', 'Golf clap, monsters: how far in front', 1.75, 0.5, 3, 0.05),
   'acts.handGap': num(
     'Chang Wu + guardian',
-    'Hands on the reels: how far apart (1 = over the gaps between the signs)',
-    0.95,
+    'Hands on the reels: how far apart (1 = out at the ends of the frame, or between the signs on a wide screen)',
+    1,
     0.6,
     2.2,
     0.05,
   ),
   'acts.torso': num('Chang Wu + guardian', 'Monsters holding the reels: how high they pull themselves up (studs)', 1.35, 0, 3, 0.05),
-  'acts.handLean': num('Chang Wu + guardian', 'Hands on the reels: how far they lean in towards him', 0.35, -1, 1.2, 0.05),
-  'acts.elbow': num('Chang Wu + guardian', 'Monsters holding the reels: how far their elbows hang down', 1.25, -1, 2, 0.05),
+  'acts.handLean': num('Chang Wu + guardian', 'Hands on the reels: how far they lean in towards him', 0, -1, 1.2, 0.05),
+  'acts.arch': num('Chang Wu + guardian', 'Monsters holding the reels: how far the arms bow outwards', 1, 0, 2, 0.05),
+  'acts.handSize': num('Chang Wu + guardian', 'Hands on the reels: size', 0.95, 0.4, 1.5, 0.02),
   'acts.reach': num('Chang Wu + guardian', 'Monsters holding the reels: how far the arms reach towards you', 1.3, 0, 4, 0.1),
-  'acts.leapMs': num('Chang Wu + guardian', 'Monsters: jump down behind the reels, or back up (ms)', 850, 200, 4000, 50),
   'acts.riseMs': num('Chang Wu + guardian', 'Monsters: climb up over the reels, hands first (ms)', 1900, 600, 8000, 50),
   'acts.growlSec': num('Chang Wu + guardian', 'Growls at most every (seconds)', 14, 2, 120, 1),
   'chase.everySec': num('Chang Wu + guardian', 'Chases the explorer about every (seconds, 0 = never)', 40, 0, 300, 5),
@@ -217,6 +217,15 @@ export const SCHEMA = {
   'cam.drift': num('Camera', 'Idle drift', 1, 0, 4, 0.05),
   'cam.shake': num('Camera', 'Impact shake', 1, 0, 4, 0.05),
 
+  'flight.size': num('Everest airlift', 'Size of Dr. Kilroy and the balloon', 1, 0.5, 1.6, 0.02),
+  'flight.high': num('Everest airlift', 'How high the basket hangs above the reels', 1.05, -1, 5, 0.05),
+  'flight.tilt': num('Everest airlift', 'How far we look up at the balloon from below (degrees)', 32, 0, 60, 1),
+  'flight.planeSec': num('Everest airlift', "Lord Sinister's biplane: a pass about every (sec)", 17, 4, 300, 1),
+  'flight.speed': num('Everest airlift', 'How fast the mountains pass', 1, 0, 6, 0.05),
+  'flight.sway': num('Everest airlift', 'Swaying in the wind', 1, 0, 3, 0.05),
+  'flight.riseMs': num('Everest airlift', 'The balloon comes up over the screen (ms)', 1700, 600, 5000, 50),
+  'flight.holdMs': num('Everest airlift', 'Nothing but balloon (ms)', 1500, 200, 5000, 50),
+
   'wall.ms': num('Booby trap transition', 'Collapse time (ms)', 2100, 600, 5000, 20),
   'wall.holdMs': num('Booby trap transition', 'Buried time (ms)', 1500, 200, 5000, 50),
   'wall.drop': curve('Booby trap transition', 'Stone drop curve', 0.55, 0, 0.9, 0.7),
@@ -240,6 +249,7 @@ export function bezier([x1, y1, x2, y2]) {
 }
 
 export function validValue(key, v) {
+  if (/^mix\.[\w-]{1,60}$/.test(key)) return typeof v === 'number' && v >= 0 && v <= 4; // how loud one recording is, set on the Dev tools page
   const s = SCHEMA[key];
   if (!s) return false;
   const n = (x) => typeof x === 'number' && Number.isFinite(x);

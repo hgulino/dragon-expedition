@@ -160,6 +160,21 @@ export async function runGameOver(S, on) {
     h.a = i * 0.9;
     h.run = 0.001;
   });
+  // whoever is still running screams, first one, then another
+  (async () => {
+    let before = -1;
+    for (;;) {
+      const left = [0, 1, 2].filter((i) => !S.crew[i]?.gone),
+        i =
+          left.length > 1
+            ? left.filter((k) => k !== before)[Math.floor(Math.random() * (left.length - (left.includes(before) ? 1 : 0)))]
+            : left[0];
+      if (!ok() || i === undefined) return;
+      before = i;
+      on.yell?.(i, S.toScreen(S.crew[i].head)[0]);
+      await wait(rand(480, 820) * (left.length === 1 ? 1.5 : 1));
+    }
+  })();
   await wait(700);
   if (D.arm === 'guards') {
     // one small wave of the Emperor's hand, and they climb up from behind the reels

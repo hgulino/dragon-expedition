@@ -2,6 +2,7 @@
 import { THREE, Kit, C, plastic } from './models.js';
 import { skullParts, flameParts, scimitarParts, balloonKit, biplaneKit, propKit } from './cast.js';
 import { elephant } from './elephant.js';
+import { buildFlight } from './flight.js';
 import { rng, canvas } from './util.js';
 const NAVY = 0x1c2f78,
   TERRA = 0xb4501e,
@@ -534,14 +535,18 @@ function groundMap([base, dark, light], seed) {
   t.anisotropy = 8;
   return t;
 }
-export function buildScene(R) {
+// hide: what to leave out, see HIDE in regions.js
+export function buildScene(R, hide = []) {
+  if (R.flight) return buildFlight(R);
   const g = new THREE.Group(),
     id = R.id,
     r = rng(97 + id.length * 31),
-    k = new Kit(),
-    out = { group: g, flames: [], lanterns: [], movers: [] };
+    all = new Kit(),
+    to = (what) => (hide.includes(what) ? new Kit() : all), // a kit of its own is never shown
+    k = to('props'),
+    out = { group: g, flames: [], lanterns: [], movers: [], hide, fires: to('fires') };
   const lm = new Kit();
-  LANDMARK[id](lm);
+  if (!hide.includes('landmark')) LANDMARK[id](lm);
   const L = lm.build();
   L.position.set(0, 0, -8.6);
   L.scale.setScalar(id === 'fortress' ? 0.95 : 0.9);
@@ -561,7 +566,7 @@ export function buildScene(R) {
       }
       palm(k, s * 6, 0.4, 1, 0.8);
       palm(k, s * 8.4, 0.3, 2.6, 0.9);
-      torch(k, out, s * 5, 1.4);
+      torch(out, s * 5, 1.4);
     });
   }
   if (id === 'palace') {
@@ -600,7 +605,7 @@ export function buildScene(R) {
           seg: 6,
         });
     }
-    side((s) => torch(k, out, s * 5, 1.6));
+    side((s) => torch(out, s * 5, 1.6));
   }
   if (R.ice) {
     side((s) => {
@@ -622,7 +627,7 @@ export function buildScene(R) {
             seg: 9,
           });
       }
-      if (id === 'everest') torch(k, out, s * 4.9, 1.6);
+      if (id === 'everest') torch(out, s * 4.9, 1.6);
     });
   }
   if (id === 'yeti') {
@@ -675,7 +680,7 @@ export function buildScene(R) {
             { x: x - (lean * h) / 2, y: h - j * 0.7, z, ry: j * 1.7 + i },
           );
       }
-      torch(k, out, s * 5, 1.6);
+      torch(out, s * 5, 1.6);
     });
     lanterns(g, out, [
       [-4.2, 7.4, -4.4],
@@ -686,7 +691,7 @@ export function buildScene(R) {
   }
   if (id === 'fortress') {
     side((s) => {
-      torch(k, out, s * 4.9, 1.8);
+      torch(out, s * 4.9, 1.8);
       for (const z of [-3, 0.4])
         k.cyl(0.3, 0.3, 4, C.red, { x: s * 7.4, y: 2, z })
           .box(1, 0.3, 1, C.gold, { x: s * 7.4, y: 4.1, z, gold: true })
@@ -702,10 +707,11 @@ export function buildScene(R) {
   // the guardian's pedestal
   const top = R.ice ? 0xdff0fa : C.gold,
     mid = { jungle: 0xf0eee6, palace: NAVY, yeti: 0x9fc4dc, everest: 0x5a6ab0, junchi: C.red, fortress: C.darkred }[id];
-  k.brick(6, 4, 0x4d5257, { z: -0.6, h: 0.4, studs: false })
+  to('pedestal')
+    .brick(6, 4, 0x4d5257, { z: -0.6, h: 0.4, studs: false })
     .brick(5, 3, mid, { y: 0.4, z: -0.7, h: 0.4, studs: false })
     .box(4.2, 0.16, 2.6, top, { y: 0.86, z: -0.7, gold: !R.ice });
-  const sceneMesh = k.build();
+  const sceneMesh = all.build();
   sceneMesh.children.forEach((m) => {
     m.castShadow = false;
   });
@@ -723,6 +729,8 @@ export function buildScene(R) {
   far.position.y = -0.34;
   far.receiveShadow = true;
   g.add(far);
+  for (const m of hide.includes('movers') ? out.movers.splice(0) : []) m.o.removeFromParent();
+  if (hide.includes('plate')) return out;
   const mat = new THREE.MeshStandardMaterial({ color: R.floor, roughness: 0.5, envMapIntensity: 0.5 }),
     f = new THREE.Mesh(new THREE.BoxGeometry(36, 0.32, 20), mat);
   f.position.set(0, -0.16, -2);
@@ -740,11 +748,13 @@ export function buildScene(R) {
   g.add(st);
   return out;
 }
-function torch(k, out, x, z) {
-  k.cyl(0.35, 0.6, 1.5, C.black, { x, y: 0.75, z }).cyl(0.95, 0.5, 0.5, C.gold, { x, y: 1.7, z, gold: true });
+function torch(out, x, z) {
+  if (out.hide.includes('fires')) return;
+  out.fires.cyl(0.35, 0.6, 1.5, C.black, { x, y: 0.75, z }).cyl(0.95, 0.5, 0.5, C.gold, { x, y: 1.7, z, gold: true });
   out.flames.push([x, 1.85, z]);
 }
 function lanterns(g, out, list) {
+  if (out.hide.includes('lanterns')) return;
   for (const [x, y, z] of list) {
     const l = new Kit()
       .ball(0.62, 0xff3a1a, { sy: 0.82, y: -1.4 })

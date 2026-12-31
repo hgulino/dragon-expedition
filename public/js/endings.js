@@ -42,6 +42,8 @@ export async function gameOver(demo = false) {
   say('NO STUDS LEFT...');
   cut('base');
   const name = REGIONS[game.region].card.name.join(' ');
+  const CREW = ['kilroy', 'johnny', 'pippin'],
+    side = (x) => ((2 * x) / game.L.W - 1) * 0.7;
   await game.stage.gameOver({
     dark: () => {
       if (on()) {
@@ -62,9 +64,12 @@ export async function gameOver(demo = false) {
         fx.quake = 1.2;
       }
     },
+    yell: (i, x) => {
+      if (on()) sfx('panic', CREW[i], 0.75, side(x));
+    },
     pop: (i, x, y) => {
       if (!on()) return;
-      sfx('breakup', i);
+      sfx('breakup', i, side(x));
       fx.burst(x, y, 14);
       fx.coins(5, x, y, 0.6);
       fx.quake = 0.5;
@@ -74,6 +79,16 @@ export async function gameOver(demo = false) {
       say(guards() ? 'CHANG WU SENDS IN HIS GUARDS!' : `${name.toUpperCase()} IS HERE TO END IT ALL!`);
       if (!cry('roar')) sfx('laugh');
       fx.quake = 0.6;
+      // they look up at him: one gasp after the other, and Pippin screams
+      [
+        [900, 'panic', 0],
+        [1250, 'scream', 2],
+        [1700, 'panic', 1],
+      ].forEach(([ms, what, i]) =>
+        wait(ms).then(() => {
+          if (on()) sfx(what, CREW[i], 0.8, (i - 1) * 0.4);
+        }),
+      );
     },
     slam: (last) => {
       if (!on()) return;
@@ -111,7 +126,7 @@ export async function gameOver(demo = false) {
         sfx('punch');
         fx.burst(x, y, 7);
         fx.quake = 0.35;
-        bubble('Ouch! Blasted hook!', x, y - game.L.u * 5, 2100);
+        bubble('*Ouch! Blasted hook!*', x, y - game.L.u * 5, 2100);
       }
     },
   });

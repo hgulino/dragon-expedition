@@ -87,6 +87,11 @@ export class Radio {
       this.wow.push([d.gain, s]);
     }
   }
+  // The measurements and the sound of a song, for the drum roll.
+  record(track) {
+    const [s] = PROGRAM[track];
+    return [info[s], wax[s]];
+  }
   has(track) {
     return !!(info && PROGRAM[track] && info[PROGRAM[track][0]] && wax[PROGRAM[track][0]]);
   }
@@ -117,7 +122,7 @@ export class Radio {
     for (const [p, s] of this.wow) set(p, s * old);
   }
   // Puts a record on. A record already playing is scratched off first.
-  start(track) {
+  start(track, from) {
     let t = this.ctx.currentTime + 0.05;
     if (this.live) t += this.scratch() - 0.1;
     this.tone();
@@ -127,7 +132,7 @@ export class Radio {
       old = T('radio.old');
     // the first time a song is heard it starts at the first of its good moments (for Sing Sing Sing that is two bars before the band comes in, not the long drum opening), later at any other
     const fresh = D.starts.filter((b) => b !== this.last[s]),
-      b = this.last[s] === undefined ? D.starts[0] : pick(fresh);
+      b = from ?? (this.last[s] === undefined ? D.starts[0] : pick(fresh));
     this.last[s] = b;
     const me = (this.live = { track, s, D, speed, srcs: [], hop: null, plan: null, ending: false, over: Infinity, extras: [] });
     if (old > 0) {

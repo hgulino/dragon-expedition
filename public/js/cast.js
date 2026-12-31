@@ -21,6 +21,7 @@ import {
   jingFace,
   jingTorso,
   pippinFace,
+  kilroyFace,
   pippinTorso,
   sherpaFace,
   nganpaFace,
@@ -229,7 +230,7 @@ export const kilroy = () =>
     hip: 0x1f8f3c,
     torso: C.white,
     torsoPart: '973pa1',
-    headPart: '3626bpa1',
+    face: kilroyFace,
     hat: (k) => hat(k, '30172', C.white),
   });
 // Pippin on safari in India, with her camera and pith helmet

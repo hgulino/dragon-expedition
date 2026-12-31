@@ -68,6 +68,37 @@
         grid-template-columns: 1fr 1fr;
         gap: 10px;
       }
+      #snd table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9em;
+      }
+      #snd td,
+      #snd th {
+        text-align: left;
+        padding: 3px 8px 3px 0;
+        white-space: nowrap;
+      }
+      #snd td:nth-child(3) {
+        color: #ffd35a;
+      }
+      #snd td button {
+        margin: 0;
+        padding: 3px 10px;
+      }
+      #snd td input {
+        width: 130px;
+        vertical-align: middle;
+      }
+      #snd tr.music td:nth-child(2) {
+        color: #5fb8ff;
+      }
+      #snd tr.place td:nth-child(2) {
+        color: #6fd86a;
+      }
+      #log {
+        font-family: ui-monospace, Consolas, monospace;
+      }
       summary {
         cursor: pointer;
         font-weight: 600;
@@ -86,7 +117,10 @@
     </div>
     <div id="app">
       <h1>Dev tools</h1>
-      <p class="dim">Changes show on the main screen at once. Use Play buttons to preview them, then Save to keep them after a restart.</p>
+      <p class="dim">
+        Changes show on the main screen at once. Use Play buttons to preview them, then Save to keep them after a restart. To put your own
+        LEGO builds into the places, open the <a href="/scenes.html" style="color: #ffd35a">scene editor</a>.
+      </p>
       <div id="top">
         <button class="p" id="save">Save</button><button id="reset">Reset everything</button><span id="msg" class="dim"></span>
       </div>
@@ -102,6 +136,33 @@
         <h2 style="margin-top: 12px">Start a feature here (demo, no prize)</h2>
         <button data-f="hold">Hold &amp; Spin</button><button data-f="free">Free games</button><button data-f="big">Big win</button
         ><button data-f="luck">Luck has arrived</button><button data-f="grand">Grand</button>
+      </section>
+      <section id="snd">
+        <details>
+          <summary>Sounds: what is playing</summary>
+          <p><button class="g" id="watch">Show sounds</button><button id="pause">Pause the log</button><button id="wipe">Clear</button></p>
+          <p class="dim">
+            Every sound the main screen plays, newest first. Play one again, or set how loud that recording is (100% = as it is, 0% = off).
+            The same list lies over the game while this is on; on the main screen the S key switches it as well.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>What for</th>
+                <th>Recording</th>
+                <th>Length</th>
+                <th></th>
+                <th>Loudness</th>
+              </tr>
+            </thead>
+            <tbody id="log"></tbody>
+          </table>
+          <h3>Recordings you changed</h3>
+          <table>
+            <tbody id="mixed"></tbody>
+          </table>
+        </details>
       </section>
       <div id="list"></div>
     </div>
@@ -128,10 +189,12 @@
         ],
         'Hold & Spin': [
           ['toss', 'Villain throws chests'],
+          ['last', 'Last empty place (drum roll)'],
           ['pound', 'Villain pounds the reels'],
           ['pearl', 'Chests + collect'],
         ],
         Dragon: [['strike', 'Strike']],
+        'Everest airlift': [['airlift', 'Up in the Aero Nomad']],
         'Chang Wu + guardian': [
           ['gesture', 'Gesture'],
           ['clap', 'Golf clap'],
@@ -179,10 +242,102 @@
           tuning: (m) => {
             vals = { ...Object.fromEntries(Object.entries(SCHEMA).map(([k, s]) => [k, s.value])), ...m.tuning };
             if (!dragging) for (const k in paint) paint[k]();
+            mixed();
+          },
+          heard: (m) => {
+            if (!paused) for (const s of m.list) logSound(s);
           },
         },
         build,
       );
+      // ---------- sounds ----------
+      let watching = false,
+        paused = false;
+      const cell = (tr, x) => {
+        const td = document.createElement('td');
+        td.append(x);
+        tr.append(td);
+        return td;
+      };
+      const press = (text, go) => Object.assign(document.createElement('button'), { textContent: text, onclick: go });
+      // the slider that sets how loud a recording is
+      const loud = (file) => {
+        const box = document.createElement('span'),
+          r = Object.assign(document.createElement('input'), {
+            type: 'range',
+            min: 0,
+            max: 3,
+            step: 0.05,
+            value: vals['mix.' + file] ?? 1,
+          }),
+          o = document.createElement('span'),
+          show = () => {
+            o.textContent = ' ' + Math.round(r.value * 100) + '%';
+          };
+        r.setAttribute('aria-label', 'Loudness of ' + file);
+        r.oninput = show;
+        r.onchange = () => {
+          net.send({ t: 'tune', key: 'mix.' + file, value: +r.value });
+          net.send({ t: 'sounds', on: watching, play: file });
+          say('Unsaved changes');
+        };
+        show();
+        box.append(r, o);
+        return box;
+      };
+      const known = (s) => /^[\w-]+$/.test(s.file); // songs have their own sliders below
+      function logSound(s) {
+        const tr = document.createElement('tr'),
+          d = new Date(s.at);
+        tr.className = s.kind;
+        cell(tr, d.toLocaleTimeString('en-GB') + '.' + String(d.getMilliseconds()).padStart(3, '0'));
+        cell(tr, s.cue || '-');
+        cell(tr, s.file);
+        cell(tr, s.secs ? s.secs.toFixed(2) + ' s' : 'goes on');
+        cell(tr, known(s) ? press('Play', () => net.send({ t: 'sounds', on: watching, play: s.file })) : '');
+        cell(tr, known(s) ? loud(s.file) : '');
+        $('#log').prepend(tr);
+        while ($('#log').children.length > 150) $('#log').lastElementChild.remove();
+      }
+      let shownMix = '';
+      function mixed() {
+        const list = Object.keys(vals)
+            .filter((k) => k.startsWith('mix.'))
+            .sort(),
+          now = list.map((k) => k + vals[k]).join();
+        if (now === shownMix) return;
+        shownMix = now;
+        $('#mixed').replaceChildren(
+          ...list.map((k) => {
+            const tr = document.createElement('tr'),
+              file = k.slice(4);
+            cell(tr, file);
+            cell(tr, loud(file));
+            cell(
+              tr,
+              press('Play', () => net.send({ t: 'sounds', on: watching, play: file })),
+            );
+            cell(
+              tr,
+              press('Back to 100%', () => {
+                net.send({ t: 'tuneReset', key: k });
+                say('Unsaved changes');
+              }),
+            );
+            return tr;
+          }),
+        );
+      }
+      $('#watch').onclick = () => {
+        watching = !watching;
+        $('#watch').textContent = watching ? 'Stop showing sounds' : 'Show sounds';
+        net.send({ t: 'sounds', on: watching });
+      };
+      $('#pause').onclick = () => {
+        paused = !paused;
+        $('#pause').textContent = paused ? 'Go on logging' : 'Pause the log';
+      };
+      $('#wipe').onclick = () => $('#log').replaceChildren();
       const say = (t) => {
         $('#msg').textContent = t;
       };

@@ -1,6 +1,8 @@
 // The 3D top half: the current location, its guardian (Chang Wu only at Dragon Fortress), the dragon and the weather.
 import { THREE, buildChangWu, makeEnvironment } from './models.js';
 import { Dragon } from './dragon.js';
+import { modelsOf, hidden } from './builds.js';
+import { loadFlight } from './flight.js';
 import { gesture } from './gestures.js';
 import { RIGS, CAST, runner, stride, brandish, SNAP } from './cast.js';
 import { statue, shimmer } from './treasure.js';
@@ -39,7 +41,7 @@ export class Stage {
     this.jaw = 0;
     this.lap = 0;
     this.excite = 0;
-    this.dragonIn = this.dim = 1;
+    this.dragonIn = this.dim = this.house = 1; // house: the lights of the whole picture, villain and painted sky alike
     this.zoom = this.low = 0;
     this.arms = { l: 0, r: 0 };
     this.busy = false;
@@ -102,6 +104,7 @@ export class Stage {
           t: { value: 0 },
           aur: { value: 0 },
           flash: { value: 0 },
+          lit: { value: 1 },
           pic: { value: null },
           on: { value: 0 },
           fit: { value: new THREE.Vector4(60, 40, 0.2, 0) },
@@ -109,7 +112,7 @@ export class Stage {
           tk: { value: 0 },
         },
         vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader: `varying vec2 u; uniform vec3 top,mid,low,sun; uniform float t,aur,flash,on,tk; uniform sampler2D pic; uniform vec4 fit; uniform vec3 tone;
+        fragmentShader: `varying vec2 u; uniform vec3 top,mid,low,sun; uniform float t,aur,flash,on,tk,lit; uniform sampler2D pic; uniform vec4 fit; uniform vec3 tone;
         void main(){ vec3 c=mix(low,mid,smoothstep(.28,.5,u.y)); c=mix(c,top,smoothstep(.45,.86,u.y));
           vec2 d=(u-vec2(.5,.56))*vec2(220.,50.); float r=length(d), a=atan(d.y,d.x);
           float rays=smoothstep(.35,.65,.5+.5*sin(a*18.+t*.12)); c+=sun*rays*.13*smoothstep(26.,4.,r);
@@ -118,7 +121,7 @@ export class Stage {
           if(on>.5){ vec2 w=(u-.5)*vec2(275.,62.5)+vec2(0.,5.), p=vec2(w.x/fit.x+.5+fit.w,(w.y+1.)/fit.y+fit.z); p.x=1.-abs(mod(p.x,2.)-1.); p.y=min(p.y,.998); c=texture2D(pic,p).rgb; float L=dot(c,vec3(.3,.55,.15)); c=mix(c,tone*(L*1.5+.05),tk); c+=sun*rays*.05*smoothstep(26.,4.,r); }
           float w=.60+.07*sin(u.x*14.+t*.25)+.03*sin(u.x*37.-t*.4), k=exp(-pow((u.y-w)*(u.y>w?9.:34.),2.))*(.55+.45*sin(u.x*90.+sin(u.x*23.+t*.6)*4.)); c+=aur*k*mix(vec3(.05,.75,.4),vec3(.4,.15,.8),smoothstep(.0,.14,u.y-w));
           c+=flash*vec3(.5,.45,.7);
-          gl_FragColor=vec4(c,1.); 
+          gl_FragColor=vec4(c*lit,1.); 
           #include <colorspace_fragment>
         }`,
       }),
@@ -168,7 +171,7 @@ export class Stage {
       this.rim.color.copy(this.moodNow.rim);
     }
     this.dragonIn = 1;
-    this.dim = 1;
+    this.dim = this.house = 1;
     this.zoom = this.low = 0;
     this.key.shadow.intensity = 1;
     this.scene.environmentIntensity = 1;
@@ -193,21 +196,43 @@ export class Stage {
       () => null,
     ));
   }
+  // Everything a place needs from outside, so that it is there when the screen opens on it
+  fetch(i) {
+    if ((REGIONS[i] || i).id === 'everest') loadFlight(); // the way out by balloon is painted while the map is up
+    return Promise.all([this.photo(i), modelsOf((REGIONS[i] || i).id)]);
+  }
+  // The place itself, without the villain, the sky and the weather. hide: what to leave out
+  dress(hide) {
+    this.discard([this.set?.group]);
+    const set = (this.set = buildScene(this.region, hide));
+    this.scene.add(set.group);
+    this.flames = [];
+    for (const p of set.flames)
+      for (let i = 0; i < 3; i++) {
+        const f = brickFlame(i);
+        f.position.set(p[0] + [0, -0.38, 0.4][i], p[1] - 0.15, p[2] + [-0.1, 0.25, 0.2][i]);
+        set.group.add(f);
+        this.flames.push(f);
+      }
+    return set;
+  }
   // Swap the whole location. Called while a map or brick wall hides the screen.
   setRegion(i) {
     const R = (this.region = REGIONS[i] || i),
       S = this.scene;
     this.resetFinale();
     this.discard([
-      this.set?.group,
       this.weather,
       this.guard?.root,
       this.stone?.root,
       ...(this.pair || []).map((q) => q.root),
       ...(this.guests || []).map((q) => q.box),
     ]);
-    this.set = buildScene(R);
-    S.add(this.set.group);
+    const set = this.dress(hidden(R.id));
+    this.sky.visible = !R.flight;
+    document.body.classList.toggle('fly', !!R.flight);
+    // the LEGO models that were added on the scene editor
+    if (!R.flight) modelsOf(R.id).then((list) => this.set === set && list.length && set.group.add(...list));
     {
       const u = this.sky.material.uniforms,
         [wide, band, shift] = R.photo || [56, 0.2, 0];
@@ -219,14 +244,6 @@ export class Stage {
         u.fit.value.set(wide, (wide * t.image.height) / t.image.width, band, shift || 0);
       });
     }
-    this.flames = [];
-    for (const p of this.set.flames)
-      for (let i = 0; i < 3; i++) {
-        const f = brickFlame(i);
-        f.position.set(p[0] + [0, -0.38, 0.4][i], p[1] - 0.15, p[2] + [-0.1, 0.25, 0.2][i]);
-        this.set.group.add(f);
-        this.flames.push(f);
-      }
     this.weather = buildWeather(R.weather);
     this.wx = this.wy = 0;
     S.add(this.weather);
@@ -277,16 +294,17 @@ export class Stage {
           m.castShadow = true;
         });
         S.add(box);
-        this.guests.push({ ...q, box, act: gesture(id, q), off: n * 0.45 });
+        this.guests.push({ ...q, box, act: gesture(id === 'kilroy' ? 'kilroyGlad' : id, q), off: n * 0.45 });
       } // the others cheer on either side of Johnny
-    this.pair = R.party
-      ? []
-      : [R.skins.explorer, ...(home ? ['strawGuard', 'strawGuard'] : [R.skins.emperor])].map((id) => {
-          const q = runner(id);
-          q.root.visible = false;
-          S.add(q.root);
-          return q;
-        });
+    this.pair =
+      R.party || R.flight
+        ? []
+        : [R.skins.explorer, ...(home ? ['strawGuard', 'strawGuard'] : [R.skins.emperor])].map((id) => {
+            const q = runner(id);
+            q.root.visible = false;
+            S.add(q.root);
+            return q;
+          });
     this.nextChase = this.time + 12;
     // The stone Guardian stands inside the temple, so he is only seen in the finale.
     this.stone = null;
@@ -303,9 +321,9 @@ export class Stage {
       F = this.frame;
     if (!v) return;
     if (v.beast) {
-      v.at = new THREE.Vector3(0, 0.95 + T('monster.height'), -0.7 + T('monster.close'));
+      v.at = new THREE.Vector3(0, 0.95, -0.7);
       return;
-    } // the three monsters stand further back, whole
+    } // only a mark on the ground: where a monster really is, holding on to the reels, is worked out in acts.js
     if (!F) return;
     const cam = this.camera,
       tan = Math.tan(cam.fov / 114.592),
@@ -322,6 +340,7 @@ export class Stage {
   }
   // The villain drops out of sight behind the reels, or comes back up.
   duck(on) {
+    if (this.villain?.beast) return on ? this.acts.dive() : this.acts.emerge();
     const a = this.away,
       b = on ? 1 : 0,
       me = (this.ducking = {});
@@ -334,8 +353,10 @@ export class Stage {
     );
   }
   stopChase() {
+    const gone = this.away || this.acts.name === 'away';
     this.chasing = this.ducking = null;
     this.away = 0;
+    if (gone && this.villain?.beast) this.acts.emerge();
     this.nextChase = this.time + T('chase.everySec');
     for (const q of this.pair || []) q.root.visible = false;
   }
@@ -372,6 +393,13 @@ export class Stage {
         a = (x / 2.1) * Math.PI,
         look = i ? 0 : Math.sin(Math.PI * Math.max(0, Math.min(1, (c.t - 0.3) / 0.35)));
       stride(q, a, !i);
+      if (!i) {
+        const cries = [0.1, 0.4, 0.72].filter((k) => c.t > k).length; // screaming all the way across
+        if (cries > (c.cries || 0)) {
+          c.cries = cries;
+          sfx(cries === 2 ? 'scream' : 'panic', this.region.skins.explorer, 0.45, (c.dir * x) / E);
+        }
+      }
       if (i && this.region.id === 'fortress') brandish(q, a);
       q.root.visible = Math.abs(x) < E + 1;
       q.root.scale.setScalar(1.12);
@@ -414,6 +442,7 @@ export class Stage {
   }
 
   setMood(name, now) {
+    if (this.region.flight) name = 'base'; // the light of the high mountains stays as it is
     this.mood = name;
     const base = this.region.sky,
       [tint, k] = TINT[name] || [null, 0];
@@ -443,7 +472,7 @@ export class Stage {
   }
 
   // h: the height the view is framed for. more: extra height drawn below it, hidden behind the reels, for a monster's hands.
-  resize(w, h, dpr, more = 0) {
+  resize(w, h, dpr, more = 0, screen = { w: innerWidth, h: innerHeight }) {
     const H = (this.H = h + more);
     this.w = w;
     this.h = h;
@@ -452,9 +481,9 @@ export class Stage {
     const a = w / h;
     this.camera.aspect = a;
     this.camera.fov = a < 1.5 ? 2 * Math.atan((Math.tan(0.314) * 1.5) / a) * 57.2958 : 36; // keep the fortress width in view
-    const tall = innerHeight > innerWidth * 1.05;
+    const tall = screen.h > screen.w * 1.05;
     this.camera.fov *= tall ? 1.18 : 1.28;
-    this.camera.setViewOffset(w, h, 0, tall ? -h * 0.115 + innerWidth * 0.068 : h * 0.045, w, H); // leave room for the header
+    this.camera.setViewOffset(w, h, 0, tall ? -h * 0.115 + screen.w * 0.068 : h * 0.045, w, H); // leave room for the header
     this.camera.updateProjectionMatrix();
     this.resizeWeather();
     this.fitVillain();
@@ -685,6 +714,8 @@ export class Stage {
     this.bolt = Math.max(0, this.bolt - dt * 1.8);
     const fl = this.bolt > 0.75 || (this.bolt < 0.6 && this.bolt > 0.35) ? this.bolt : this.bolt * 0.25;
     this.sky.material.uniforms.flash.value = fl;
+    this.sky.material.uniforms.lit.value = this.house;
+    this.renderer.toneMappingExposure = 1.12 * this.house;
     this.hemi.intensity = (this.moodNow.amb + fl * 1.6) * this.dim;
     this.key.intensity = 2.6 * this.dim;
     this.rim.intensity = this.vault ? 0 : 2.4;
@@ -720,7 +751,7 @@ export class Stage {
     // Up close, but out of the way when the dragon lunges past or while he is off chasing someone
     if (this.villain && !this.finaleOn) {
       const v = this.villain,
-        down = Math.max(this.away, Math.min(1.05, Math.max(0, this.strike) * 1.7));
+        down = this.region.flight ? 0 : Math.max(this.away, Math.min(1.05, Math.max(0, this.strike) * 1.7));
       if (v.at) v.root.position.copy(v.at).add(this.acts.off);
       v.root.position.z -= this.push * T('cam.push') * 0.85;
       const up = Math.max(0, this.arms.l, this.arms.r);
@@ -860,6 +891,7 @@ export class Stage {
     cp.needsUpdate = true;
     e.cape.geometry.computeVertexNormals();
     this.acts.update(dt);
+    this.set.fly?.(this, dt);
     if (this.doom) poseDoom(this, dt);
 
     // Dragon: flies its loop. A strike blends it onto the lunge path and turns it to face the player.

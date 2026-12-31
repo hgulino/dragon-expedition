@@ -2,6 +2,7 @@
 // The suits are sculpted by tools/monster-build.mjs; their printing is drawn here and projected on from the front.
 import { load } from './core.js';
 import { THREE, Kit, plastic } from './models.js';
+import { toCreasedNormals } from '/vendor/addons/utils/BufferGeometryUtils.js';
 import { canvas } from './util.js';
 const P = {},
   PX = 320,
@@ -487,7 +488,7 @@ function arm(s, col) {
   S.absarc(0, cy, R, -Math.PI / 2 + gap, 1.5 * Math.PI - gap, false);
   S.absarc(0, cy, r, 1.5 * Math.PI - gap * 1.15, -Math.PI / 2 + gap * 1.15, true);
   S.closePath();
-  const hand = new THREE.ExtrudeGeometry(S, {
+  const clip = new THREE.ExtrudeGeometry(S, {
     depth: 0.38,
     bevelEnabled: true,
     bevelSize: 0.035,
@@ -495,6 +496,7 @@ function arm(s, col) {
     bevelSegments: 3,
     curveSegments: 30,
   }).translate(0, 0, -0.19);
+  const hand = toCreasedNormals(clip, 0.7); // round, not faceted
   // the hand turns on a joint of its own (o.hand): fingers along -y, the hole through it along z
   const fist = new THREE.Group();
   fist.position.copy(o.rest[3]);

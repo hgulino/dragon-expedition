@@ -8,6 +8,7 @@ import { makeGame } from './game.js';
 import { makeScores, isPhoneId } from './scores.js';
 import { ROOT, file, load, save, config, validWheel } from './settings.js';
 import { imageType, collect, fetchPicture } from './pictures.js';
+import { serveBuilds } from './builds.js';
 import { addresses, findIp, mainAddress } from './network.js';
 
 import { REGIONS } from '../public/js/regions.js';
@@ -85,6 +86,10 @@ const server = http.createServer((req, res) => {
   }
   if (url === '/api/prize-image' && req.method === 'POST') {
     setPrizeImage(req, res);
+    return;
+  }
+  if (url.startsWith('/api/builds') || url.startsWith('/builds/')) {
+    serveBuilds(req, res, url, req.headers['x-key'] === uploadKey, () => everyone({ t: 'builds' }));
     return;
   }
   if (url === '/prize-image') {
@@ -574,6 +579,8 @@ const admin = {
     else overrides = {};
     everyone({ t: 'tuning', tuning: tuning() });
   },
+  // The list of sounds that are playing: shown over the game, and sent back here for the log. play: one recording by itself
+  sounds: (m) => big.toAll({ t: 'sounds', on: !!m.on, ...(m.play ? { play: String(m.play).slice(0, 60) } : {}) }, 'display'),
   preview: (m) => big.toAll({ t: 'preview', what: String(m.what).slice(0, 20) }, 'display'),
 };
 
@@ -669,6 +676,10 @@ wss.on('connection', (c, req) => {
       return;
     }
     if (c.role !== 'display') return;
+    if (m.t === 'heard') {
+      if (g.big && Array.isArray(m.list)) for (const a of wss.clients) if (a.admin) send(a, { t: 'heard', list: m.list.slice(0, 60) });
+      return;
+    }
     if (m.t === 'tour') {
       if (g.big && !g.active && !g.state.played && !g.state.pending && !g.state.handpay && !g.ticket) {
         g.goTo((g.state.region + 1) % REGIONS.length);

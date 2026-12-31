@@ -449,7 +449,7 @@ export async function runFinale(S, on) {
   await wait(w * 0.45);
   act('word', 'CLANK!', gx + W * 0.29, gy + S.h * 0.16, 6, 5);
   S.impact(1);
-  bubble(dr, "IT'S WORKING!", 1700);
+  bubble(dr, "*IT'S WORKING!*", 1700);
   await wait(w * 0.55 + 350);
   // 4. RRUUUMMMBLE
   const rm = T('finale.rumbleMs');
@@ -464,9 +464,9 @@ export async function runFinale(S, on) {
     }
   })();
   await wait(rm * 0.3);
-  for (const h of S.crew) h.scared = true;
+  for (const h of S.crew) h.scared = h !== dr; // the old professor has waited for this all his life
   await wait(rm * 0.25);
-  bubble(dr, "THIS WHOLE PLACE... IT'S COMING DOWN!", rm * 0.45 + 300);
+  bubble(jl, "THIS WHOLE PLACE... *IT'S COMING DOWN!*", rm * 0.45 + 300);
   await wait(rm * 0.45);
   // 5. the wall comes down, and gold light pours through the dust
   S.dragonIn = 1;
@@ -531,9 +531,9 @@ export async function runFinale(S, on) {
       await wait(i ? 520 : 260);
     }
   };
-  bubble(jl, "WE'VE FOUND IT!", 2100);
+  bubble(jl, "*WE'VE FOUND IT!*", 2100);
   await wait(750);
-  bubble(dr, 'THE GOLDEN DRAGON!', 2300);
+  bubble(dr, '*THE GOLDEN DRAGON!*', 2300);
   tween(420, (t) => {
     S.jaw = 0.4 * t;
   });

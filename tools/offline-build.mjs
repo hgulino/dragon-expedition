@@ -39,6 +39,16 @@ for (const dir of ['art', 'audio'])
       put('/' + dir + '/' + f.replaceAll('\\', '/'), fs.readFileSync(full));
   }
 
+// your own LEGO models, from the scene editor
+if (fs.existsSync(path.join(DATA, 'builds', 'list.json'))) {
+  const list = saved('builds/list.json');
+  put('/api/builds', JSON.stringify(list), MIME['.json']);
+  for (const i of list.items) {
+    const f = path.join(DATA, 'builds', i.id + '.bin');
+    if (fs.existsSync(f)) put(`/builds/${i.id}.bin`, fs.readFileSync(f), MIME['.bin']);
+  }
+}
+
 // ---------- code ----------
 // Code inside a data: address cannot say "the file next to me", so every import gets a full name that the page's import map knows.
 const modules = new Set();
@@ -83,7 +93,10 @@ add('/host.js');
 for (const page of ['display', 'deck', 'menu', 'commission']) {
   let html = read(PUBLIC, page + '.html');
   html = html.replace(/<link rel="stylesheet" href="\/([\w-]+\.css)" ?\/?>/g, (m, f) => `<style>${read(PUBLIC, f)}</style>`);
-  html = html.replace(/<script type="module" src="(\/js\/[\w-]+\.js)"><\/script>/g, (m, f) => `<script type="module">import '${f}';</script>`);
+  html = html.replace(
+    /<script type="module" src="(\/js\/[\w-]+\.js)"><\/script>/g,
+    (m, f) => `<script type="module">import '${f}';</script>`,
+  );
   html = html.replace(/(<script type="module">)([\s\S]*?)(<\/script>)/g, (m, a, code, z) => a + renamed(code, '/' + page + '.html') + z);
   if (/(src|href)="\/(?!art\/|commission)/.test(html)) throw Error(page + '.html asks for something that is not packed');
   put('/' + page + '.html', html);

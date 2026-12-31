@@ -5,6 +5,16 @@
 // letters: colours of A, K, J, Q. dim: the one colour everything takes that is not part of a win.
 // photo: the painted landscape behind the set, public/art/bg/<id>.webp: [width in studs, how far up the picture the ground line sits, sideways shift].
 // boulder: the great grey ball of set 7418 rolls along when luck arrives.
+// What the scene editor can take out of a place, to make room for your own LEGO models
+export const HIDE = {
+  landmark: 'Landmark (temple, palace, gate)',
+  props: 'Plants, rocks, pillars',
+  fires: 'Fire baskets',
+  movers: 'Things that move (elephant, balloon, plane)',
+  lanterns: 'Hanging lanterns',
+  pedestal: 'Step in the middle',
+  plate: 'LEGO baseplate',
+};
 export const PARTY = {};
 export const REGIONS = [
   {
@@ -149,6 +159,18 @@ export const REGIONS = [
     weather: { kind: 'leaf', n: 0.5, wind: 2, fall: 1.2 },
   });
 }
+// The bonus on Mount Everest: Dr. Kilroy lifts everybody out with the Aero Nomad and flies while the reels turn (flight.js).
+export const FLIGHT = {
+  ...REGIONS[3],
+  flight: true,
+  name: 'THE AERO NOMAD',
+  skins: { ...REGIONS[3].skins, emperor: 'kilroy' },
+  card: { ...REGIONS[3].card, name: ['Dr.', 'Kilroy'] },
+  tile: ['#4a8ac8', '#12305c'],
+  sky: { top: 0x2c68b0, mid: 0x74b0e0, low: 0xd6eaf8, sun: 0xffffff, key: 0xfff4de, rim: 0x9fd0ff, amb: 1.25 },
+  fog: [0xbcd8f0, 0.0],
+  weather: { kind: 'snow', n: 0.3, wind: 7, fall: 1.2 },
+};
 // Stud colours and values follow the TT Games titles.
 export const STUDS = [
   { v: 10, name: 'SILVER', css: '#c9d0d6', dark: '#6b737a', col: 0xb4bdc6, hi: 0xeaf0f4 },

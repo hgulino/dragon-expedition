@@ -1,14 +1,14 @@
 // The previews of the tuning page: any animation on its own.
 import { skip, wait, T } from './core.js';
 import { REGIONS } from './regions.js';
-import { sfx, music, roll } from './audio.js';
+import { sfx, music, roll, lastPlace } from './audio.js';
 import { game, reels, fx } from './shared.js';
 import { stopAttract, film } from './attract.js';
 import { treasureWheel } from './round.js';
 import { tkOn } from './signs.js';
-import { land, celebrate, bigWin, luck, poundReels, tossChests } from './bonus.js';
+import { land, celebrate, bigWin, luck, poundReels, tossChests, oneLeft, lightsUp, drumRoll, burn } from './bonus.js';
 import { gameOver, outOfStuds, showSaver, riskItAll } from './endings.js';
-import { travel, guardianCard, enterRegion, award, finale } from './journey.js';
+import { travel, guardianCard, enterRegion, award, finale, cover } from './journey.js';
 import { drawTrail } from './layout.js';
 import { setWin, say, kick, countUp, winPos, refresh } from './hud.js';
 
@@ -127,6 +127,18 @@ export async function preview(what) {
       setWin(0);
       music('base');
     }
+    if (what === 'airlift') {
+      const back = game.region;
+      if (REGIONS[back].id !== 'everest') await enterRegion(3, game.held);
+      await cover(async () => game.stage.acts.lurk());
+      game.stage.acts.host();
+      await wait(11000);
+      burn(1.6);
+      await wait(1500);
+      game.stage.set.crash?.();
+      await wait(6000);
+      await enterRegion(back, game.held);
+    }
     if (what === 'sounds') {
       await roll((n) => say('SOUND: ' + n.toUpperCase()));
     }
@@ -198,6 +210,38 @@ export async function preview(what) {
       await wait(1200);
       game.stage.acts.unhost();
       reels.exitHold();
+    }
+    if (what === 'last') {
+      // one empty place, two spins: nothing, then a chest
+      const o = Array.from({ length: 15 }, (_, i) => ({ c: i % 5, r: Math.floor(i / 5), s: 'orb', v: saved.total * (1 + (i % 4)) })),
+        last = o.splice(7, 1)[0];
+      reels.enterHold(o);
+      reels.theme = 'hold';
+      music('hold');
+      game.stage.acts.host();
+      await game.stage.acts.up;
+      await wait(1500);
+      await oneLeft('1 EMPTY PLACE LEFT');
+      for (const list of [[], [last]]) {
+        await reels.holdSpin(
+          list,
+          (q) => {
+            land('orb', q.c, q.r, 15);
+            game.stage.impact(1);
+          },
+          drumRoll,
+        );
+        if (!list.length) lastPlace.rest();
+        await wait(700);
+      }
+      lightsUp(true);
+      sfx('big');
+      fx.coins(40);
+      await wait(3000);
+      game.stage.acts.unhost();
+      reels.exitHold();
+      reels.theme = 'base';
+      music('base');
     }
     if (what === 'toss') {
       const at = [

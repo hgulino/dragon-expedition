@@ -4,11 +4,11 @@ import { SPR } from './sprites.js';
 import { REGIONS } from './regions.js';
 import { NAMES } from './story.js';
 import { showWheel, runWheel } from './wheel.js';
-import { sfx, duck, cry, music, settle } from './audio.js';
+import { sfx, duck, cry, music, settle, lastPlace } from './audio.js';
 import { reels, fx, game } from './shared.js';
 import { shownWin, countUp, setWin, kick, say, now, pips, el, winPos, badgePos } from './hud.js';
 import { bn, banner, hideBanner, say1, bubble } from './words.js';
-import { dragonFree, leave, enterParty } from './journey.js';
+import { dragonFree, leave, enterParty, cover } from './journey.js';
 import { wheelTools, noCall } from './round.js';
 
 // ---------- round ----------
@@ -73,6 +73,7 @@ export async function bigWin(amount, from, dragon = false) {
             : 'BIG WIN!';
   duck(dragon ? 0.6 : 0.4, dragon ? 1500 : 3000);
   game.stage.pushIn();
+  burn(1.4, true);
   sfx(dragon ? 'award' : 'big');
   fx.bang();
   game.stage.excite = 2.5;
@@ -149,7 +150,10 @@ export async function luck(l, early = false) {
     game.words = 0;
     game.stage.stopChase();
     if (!guards()) game.stage.duck(true);
-    cry('roar');
+    // whoever is being chased screams: the villain, and at Scorpion Palace Pippin as well, with the boulder behind her
+    if (!cry('roar')) sfx('panic', guards() ? 'strawGuard' : R.skins.emperor, 0.8, -0.6);
+    if (R.boulder)
+      [900, 2300].forEach((ms, i) => wait(ms).then(() => fx.runner && sfx(i ? 'scream' : 'panic', R.skins.explorer, 0.8, i ? 0.3 : -0.5)));
     await fx.run(foot, x, () => {
       sfx('smash');
       fx.quake = 1.6;
@@ -212,7 +216,7 @@ export async function holdFeature(h, resume, lucky = false) {
     await wait(110);
   }
   await wait(550);
-  await fx.trap(async () => {
+  await cover(async () => {
     reels.enterHold(h.start);
     reels.theme = 'hold';
     game.stage.acts.lurk();
@@ -229,7 +233,7 @@ export async function holdFeature(h, resume, lucky = false) {
   pips(3);
   await wait(500);
   const A = game.stage.acts,
-    name = REGIONS[game.region].card.name.join(' ').toUpperCase(),
+    name = game.stage.region.card.name.join(' ').toUpperCase(),
     before = game.wonSoFar,
     board = [...h.start];
   let filled = h.start.length,
@@ -258,18 +262,24 @@ export async function holdFeature(h, resume, lucky = false) {
   for (const s of h.steps) {
     skip.off();
     pips(--left);
+    burn(0.55);
     say(toGo(15 - filled));
     const was = filled;
-    await reels.holdSpin(s.land, (o, n) => {
-      locked(o);
-      land('orb', o.c, o.r, n);
-      fx.bang('255,140,40', 0.22);
-      game.stage.impact(1);
-      if (o.j) {
-        sfx('gate', 1);
-      }
-      say(filled >= 15 ? 'GRAND JACKPOT!' : toGo(15 - filled));
-    });
+    await reels.holdSpin(
+      s.land,
+      (o, n) => {
+        locked(o);
+        land('orb', o.c, o.r, n);
+        fx.bang('255,140,40', 0.22);
+        game.stage.impact(1);
+        if (o.j) {
+          sfx('gate', 1);
+        }
+        say(filled >= 15 ? 'GRAND JACKPOT!' : toGo(15 - filled));
+      },
+      drumRoll,
+    );
+    if (reels.final && filled < 15 && left) lastPlace.rest();
     if (s.land.length > 1 && filled < 15) {
       const [x, y] = reels.center(2, 1);
       say1(s.land.length > 2 ? 'Treasure Rush!' : 'Double Treasure!', x, y, 8, -7, 1100, 'ad');
@@ -288,10 +298,11 @@ export async function holdFeature(h, resume, lucky = false) {
       });
     }
     if (s.up) await poundReels(s.up, board, add, name);
-    if (was < 13 && filled >= 13 && filled < 15) {
-      say(lucky ? 'ONLY 2 EMPTY PLACES LEFT!' : `JUST ${15 - filled} TO GO FOR THE GRAND!`);
+    if (filled === 14 && !reels.final) await oneLeft(toGo(1));
+    else if (was < 13 && filled === 13) {
+      say(lucky ? 'ONLY 2 EMPTY PLACES LEFT!' : 'JUST 2 TO GO FOR THE GRAND!');
       sfx('tease', 900);
-      if (!cry('idle', 3)) sfx('growl');
+      snarl();
       A.approve(true);
       await wait(900);
     }
@@ -305,8 +316,10 @@ export async function holdFeature(h, resume, lucky = false) {
   }
   skip.off();
   pips(null);
+  if (reels.final) lightsUp(!h.grand);
   await wait(500);
   if (h.grand) await grandCelebration();
+  if (resume !== 'free') game.stage.set.crash?.();
   A.applaud(); // he stays for the count, clapping, and the band plays on
   // collect every chest into the win meter
   const all = [...h.start, ...h.steps.flatMap((s) => [...s.land, ...(s.toss || [])])].sort((a, b) => a.c - b.c || a.r - b.r),
@@ -353,12 +366,49 @@ export async function holdFeature(h, resume, lucky = false) {
     music(resume);
     game.stage.setMood(resume, true);
   };
-  if (resume === 'free') await fx.trap(end);
+  if (resume === 'free') await cover(end);
   else {
     await leave(end);
     A.unhost();
   }
   game.stage.pushIn(false);
+}
+
+// Whoever stands above the reels makes himself heard. In the balloon that is the burner.
+function snarl() {
+  if (game.stage.region.flight) burn(1);
+  else if (!cry('idle', 3)) sfx('growl');
+}
+// Dr. Kilroy pulls the cord: the flame shoots up and the balloon climbs
+export function burn(n = 1, quiet = false) {
+  if (!game.stage.region?.flight) return;
+  game.stage.set.pull(n);
+  if (!quiet) sfx('burner', n);
+}
+// One place left: the music breaks off, the lights go down, and only the drummer plays on.
+export const drumRoll = (t) => {
+  fx.quake = Math.max(fx.quake, 0.75 * t * t);
+};
+export async function oneLeft(text) {
+  const [x, y] = reels.aimLast(),
+    S = game.stage;
+  lastPlace.on();
+  say(text);
+  tween(700, (t) => (S.house = 1 - 0.58 * t));
+  await wait(1100);
+  say1('One to go!', x, y < reels.L.y + reels.L.h / 2 ? y + reels.L.ch : y - reels.L.ch, 9, -6, 1500, 'ad');
+  fx.bang('255,190,60', 0.35);
+  S.impact(1);
+  snarl();
+  S.acts.approve(true);
+  await wait(1200);
+}
+export function lightsUp(band) {
+  const S = game.stage,
+    d = S.house;
+  reels.final = null;
+  lastPlace.off(band);
+  tween(500, (t) => (S.house = d + (1 - d) * t));
 }
 
 // Strength: before the first spin, the armour badge flies from the card to a few chests and doubles them.
@@ -397,8 +447,9 @@ export const guards = () => REGIONS[game.region].id === 'fortress';
 export async function poundReels(up, board, add, name) {
   await Promise.race([game.stage.acts.up, wait(5000)]);
   await wait(150);
-  cry('roar', 4);
+  if (!game.stage.region.flight) cry('roar', 4);
   await game.stage.acts.pound();
+  burn(1.6);
   sfx('smash');
   fx.quake = 1.5;
   game.stage.impact(1.4);
@@ -406,7 +457,9 @@ export async function poundReels(up, board, add, name) {
   fx.puff(game.L.W * 0.5, reels.L.y + 4, 4, 1);
   for (const o of board) reels.pop(o.c, o.r, 1.12, 260, 'pearl.land');
   await wait(300);
-  say(`${guards() ? 'CHANG WU SHAKES' : name + ' POUNDS'} THE REELS! ${up.length > 1 ? up.length + ' CHESTS DOUBLE' : 'A CHEST DOUBLES'}!`);
+  say(
+    `${guards() ? 'CHANG WU SHAKES THE REELS' : name + (game.stage.region.flight ? ' OPENS THE BURNER' : ' POUNDS THE REELS')}! ${up.length > 1 ? up.length + ' CHESTS DOUBLE' : 'A CHEST DOUBLES'}!`,
+  );
   for (const [i, q] of up.entries()) {
     const o = board.find((b) => b.c === q.c && b.r === q.r),
       [x, y] = reels.center(q.c, q.r);
@@ -426,7 +479,7 @@ export async function poundReels(up, board, add, name) {
 // The spins are running out, so this place's villain throws a few treasure chests onto the board. He stops when two places are left.
 export async function tossChests(list, first, onLand) {
   const A = game.stage.acts,
-    name = REGIONS[game.region].card.name.join(' ').toUpperCase(),
+    name = game.stage.region.card.name.join(' ').toUpperCase(),
     size = Math.min(reels.L.cw, reels.L.ch),
     jobs = [];
   skip.off();
@@ -505,6 +558,7 @@ async function grandCelebration() {
   $('#grand').classList.add('hot');
   sfx('bell');
   sfx('gong');
+  burn(2);
   fx.bang('255,255,255', 1);
   game.stage.gesture(true);
   fx.fountain = 3;
@@ -537,7 +591,7 @@ export async function freeGames(f) {
     t0: reels.time,
   };
   await wait(1400);
-  await fx.trap(async () => {
+  await cover(async () => {
     reels.hl = null;
     reels.theme = 'free';
     reels.useGiant = true;
@@ -564,6 +618,7 @@ export async function freeGames(f) {
     n++;
     say(`FREE GAME ${n}  -  ${left} LEFT`);
     game.stage.excite = 0.8;
+    burn(0.7);
     await reels.spin(s.grid, true, land);
     fx.burst(game.L.W / 2, reels.L.y + reels.L.h / 2, 30, 'ice');
     game.stage.impact(0.8);
@@ -584,6 +639,7 @@ export async function freeGames(f) {
   game.stage.excite = 0;
   sfx('award');
   fx.fountain = 1.5;
+  game.stage.set.crash?.();
   game.stage.acts.applaud();
   low(true);
   await banner('FREE GAMES WIN', '0', '', true);
@@ -643,7 +699,7 @@ export async function celebrate(p) {
     game.stage.acts.host();
     await Promise.race([game.stage.acts.up, wait(3000)]);
     game.stage.gesture(true);
-    bubble('One last spin of the wheel, everybody!', game.L.W * 0.5, Math.max(game.L.u * 12, game.L.H * 0.12), 2600);
+    bubble('*One last spin of the wheel, everybody!*', game.L.W * 0.5, Math.max(game.L.u * 12, game.L.H * 0.12), 2600);
     say('PRESS SPIN TO TURN THE WHEEL!');
     await wait(2300, true);
     skip.off();

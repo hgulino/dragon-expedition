@@ -127,7 +127,9 @@ for (const [text, kind] of [
 for (const [text, what] of [
   ['Treasure wheel', 'wheel'],
   ['Villain chase', 'chase'],
+  ['The Aero Nomad', 'airlift'],
   ['Dragon strike', 'strike'],
+  ['Last chest drum roll', 'last'],
   ['Giant symbol', 'giant'],
   ['Booby trap', 'wall'],
   ['Travel map', 'travel'],
@@ -137,6 +139,7 @@ for (const [text, what] of [
   ['Game over', 'gameover'],
 ])
   button('#s-scene', text, scene(what));
+button('#s-scene', 'Show sounds', () => game.toAll({ t: 'sounds' }, 'display'));
 REGIONS.forEach((R, i) =>
   button('#s-place', R.name, () => {
     if (game.state.pending) return;
@@ -155,7 +158,10 @@ $('#end button').onclick = () => {
 };
 const full = $('#full');
 if (!document.documentElement.requestFullscreen) full.hidden = true;
-full.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' }))?.catch(() => {});
+full.onclick = () =>
+  (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' }))?.catch(
+    () => {},
+  );
 
 // ---------- the menu, over both views ----------
 const rules = $('#rules');

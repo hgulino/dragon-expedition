@@ -6,8 +6,17 @@ import { T, load } from './core.js';
 import { PLACES } from './places.js';
 import { SOUND, LIFE, BED, WIND, REEL } from './sounds.js';
 import { Radio, loadRadio } from './radio.js';
+import { Drums } from './drums.js';
 import { Tape } from './tape.js';
 import { rand } from './util.js';
+import { heard, mixOf } from './soundlog.js';
+// What is being asked for just now, and the song that is on: for the list of sounds (soundlog.js).
+let cue = '',
+  songOver = null;
+function song(file, why = '') {
+  songOver?.();
+  songOver = file ? heard({ cue: why || 'music', file, kind: 'music' }) : null;
+}
 let lifeBus, windBus, ctx, master, musicBus, fxBus, verb;
 const files = {},
   fx = {}; // your own files, and the recorded effects
@@ -80,6 +89,7 @@ export async function startAudio() {
   verb.connect(vg);
   vg.connect(master);
   radio = new Radio(ctx, musicBus, play);
+  drums = new Drums(radio);
   queued = null;
   if (place) ambience();
   clearInterval(ticker);
@@ -221,6 +231,7 @@ function ambience() {
     own = files['ambience-' + region] || files['ambience-' + place.sound],
     P = PLACES[region];
   for (const b of [...bed, ...(wind ? [wind] : [])]) {
+    b.over?.forEach((f) => f());
     b.g.gain.cancelScheduledValues(now);
     b.g.gain.setTargetAtTime(0, now, 0.5);
     b.stop.forEach((n) => n.stop(now + 2.5));
@@ -232,13 +243,16 @@ function ambience() {
   g.gain.setTargetAtTime(own ? 0.4 : 1, now, 0.8);
   bed.push({
     g,
+    over: own
+      ? [heard({ cue: 'place', file: 'ambience-' + region, kind: 'place', v: 0.4 })]
+      : P.bed.filter((b) => fx[BED[b]?.[0]]).map((b) => heard({ cue: 'place: ' + b, file: BED[b][0], v: BED[b][1], kind: 'place' })),
     stop: own
       ? [loop(own, g)]
       : P.bed
           .filter((b) => fx[BED[b]?.[0]])
           .map((b) => {
             const [f, v, o] = BED[b],
-              s = loop(fx[f], at(g, v * level(fx[f])));
+              s = loop(fx[f], at(g, v * level(fx[f]) * mixOf(f)));
             s.playbackRate.value = o.rate ?? 1;
             return s;
           }),
@@ -254,7 +268,17 @@ function ambience() {
     s[0].playbackRate.value = hz / 450;
     s[1].playbackRate.value = 1.7;
     w.gain.setTargetAtTime(1, now, 0.8);
-    wind = { g: w, w2, wg, src: s, hz, vol: vol * 3, wh, stop: s };
+    wind = {
+      over: [heard({ cue: 'place: wind', file: WIND, v: vol, kind: 'place' })],
+      g: w,
+      w2,
+      wg,
+      src: s,
+      hz,
+      vol: vol * 3,
+      wh,
+      stop: s,
+    };
   }
   // the wildlife waits until the map and the card are gone
   P.life.forEach(([n, a, b], i) => {
@@ -286,15 +310,18 @@ function surroundings() {
 }
 function hear(n, v = 0.5) {
   const t = ctx.currentTime + 0.02;
+  cue = 'place: ' + n;
   if (files[n]) {
     const s = ctx.createBufferSource();
     s.buffer = files[n];
-    s.connect(spot(v, 0));
+    s.connect(spot(v * mixOf(n), 0));
     s.start(t);
+    heard({ cue, file: n, v, secs: s.buffer.duration });
     return;
   }
-  if (n === CREATURE[region]?.life && cry('idle', 5, () => spot(v, 0.3))) return;
-  LIFE[n]?.((f, g = 1, o = {}) => play(f, g, { ...o, out: spot(v * 1.6, 0.5) }));
+  if (!(n === CREATURE[region]?.life && cry('idle', 5, () => spot(v, 0.3))))
+    LIFE[n]?.((f, g = 1, o = {}) => play(f, g, { ...o, out: spot(v * 1.6, 0.5) }));
+  cue = '';
 }
 // Dev tools: play this place's sounds one after another.
 export async function roll(tell) {
@@ -311,6 +338,7 @@ export function music(name) {
   if (name === track) return;
   track = name;
   if (!ctx) return;
+  drums?.stop();
   // A bonus song is still on: let it play its own ending if it can, otherwise scratch it off.
   const wired = radio.has(name) && !files[`music-${name}-${region}`] && !files['music-' + name];
   if (radio.live) {
@@ -322,6 +350,7 @@ export function music(name) {
       queued = null;
       silence();
       radio.start(name);
+      song('the old radio: ' + name, 'bonus song');
       return;
     }
     const ms = radio.scratch();
@@ -341,12 +370,43 @@ export function cut(name) {
 // The map is about to unfold: the bonus song, which has played through the whole count, fades out and the background music takes over.
 export function settle() {
   if (!ctx || track === 'base') return;
+  drums?.stop();
   if (radio?.live) radio.drop(radio.live, 0.9);
   queued = null;
   track = 'base';
+  song(null);
   put('base', false);
 }
-let radio = null,
+// One place left in Hold & Spin: the band is scratched off, and after a moment of silence only its drummer plays.
+export const lastPlace = {
+  on() {
+    if (!ctx || !radio?.has('hold')) return;
+    const s = radio.live ? radio.scratch() : 0;
+    silence();
+    queued = null;
+    drums.start(...radio.record('hold'), ctx.currentTime + s + 0.35);
+    song('Sing Sing Sing, drummer only', 'last place');
+  },
+  build(ms) {
+    drums?.build(ms / 1000);
+    if (drums?.on) heard({ cue: 'last place: drum roll', file: 'Sing Sing Sing, drum solo', v: T('hold.drums'), secs: ms / 1000 });
+  },
+  cut: () => drums?.cut(),
+  rest: () => drums?.rest(),
+  // band: the rest of the band comes back in, right where it does after that solo
+  off(band) {
+    if (!drums?.on) return;
+    drums.stop();
+    if (!band || track !== 'hold') return;
+    if (files['music-hold-' + region] || files['music-hold']) put('hold', false);
+    else {
+      radio.start('hold', radio.record('hold')[0].drums.band);
+      song('the old radio: hold', 'bonus song');
+    }
+  },
+};
+let drums = null,
+  radio = null,
   queued = null,
   hold = 0,
   late = null; // late: a song that was asked for before its record had loaded
@@ -374,6 +434,7 @@ function put(name, wired) {
   if (wired) {
     silence();
     radio.start(name);
+    song('the old radio: ' + name, 'bonus song');
     return;
   }
   const buf = files[`music-${name}-${region}`] || files['music-' + name];
@@ -382,12 +443,16 @@ function put(name, wired) {
     late = name;
     if (!loopSrc) {
       const b = files['music-base-' + region] || files['music-base'];
-      if (b) playTape(b);
+      if (b) {
+        playTape(b);
+        song(b.url.split('/').pop(), 'music');
+      }
     }
     return;
   }
   silence();
   if (buf) playTape(buf);
+  song(buf ? decodeURIComponent(buf.url.split('/').pop()) : null);
 }
 let ducked = 0,
   still = false;
@@ -449,7 +514,7 @@ export function play(file, v = 1, { at: wait = 0, rate = 1, vary = 0, to, ms, fa
   const t = ctx.currentTime + 0.004 + wait,
     s = ctx.createBufferSource(),
     g = ctx.createGain(),
-    k = v * level(b),
+    k = v * level(b) * mixOf(file),
     r = rate * (1 + (Math.random() * 2 - 1) * vary);
   s.buffer = b;
   s.playbackRate.setValueAtTime(r, t);
@@ -483,10 +548,12 @@ export function play(file, v = 1, { at: wait = 0, rate = 1, vary = 0, to, ms, fa
     if (to) s.playbackRate.linearRampToValueAtTime(to, t + b.duration);
     s.start(t);
   }
+  const over = heard({ cue, file, v: v * mixOf(file), pan: pan || 0, wait, secs: ms ? (ms > 5e5 ? 0 : ms / 1000) : b.duration / r });
   return {
     s,
     g,
     stop(f = 0.05) {
+      over();
       const n = ctx.currentTime;
       g.gain.cancelScheduledValues(n);
       g.gain.setTargetAtTime(0, n, f / 3);
@@ -498,6 +565,14 @@ export function play(file, v = 1, { at: wait = 0, rate = 1, vary = 0, to, ms, fa
     },
   };
 }
+// One recording by itself, for the Dev tools page.
+export function audition(file) {
+  if (!ctx) return;
+  cue = 'dev tools';
+  if (fx[file]) play(file, 0.8);
+  else if (files[file] instanceof AudioBuffer) playTake([files[file]], fxBus);
+}
+const nameOf = (b) => Object.keys(files).find((k) => files[k] === b) || '?';
 const loadedAll = () => Object.keys(fx).length > 100;
 // Your own files for sounds that climb as they repeat are pitched up the same way.
 const CLIMB = { collect: (n = 0) => 2 ** ((n % 13) / 12), pearl: (n = 0) => 2 ** (Math.min(n, 14) / 18) };
@@ -534,7 +609,8 @@ function playTake(all, out) {
   const s = ctx.createBufferSource(),
     g = ctx.createGain();
   s.buffer = b;
-  g.gain.value = even(b);
+  g.gain.value = even(b) * mixOf(nameOf(b));
+  heard({ cue, file: nameOf(b), v: mixOf(nameOf(b)), secs: b.duration });
   s.connect(g);
   g.connect(out);
   if (out === fxBus) g.connect(verb);
@@ -547,26 +623,34 @@ export function cry(kind = 'roar', quiet = 0, out = () => fxBus) {
   if (!all.length) return false;
   if (ctx.currentTime - cried < quiet) return true;
   cried = ctx.currentTime;
+  if (!cue.startsWith('place')) cue = 'villain: ' + kind;
   playTake(all, out());
+  cue = '';
   return true;
 }
 export function sfx(name, ...a) {
   if (!ctx || ctx.state !== 'running') return;
   const own = takes(name);
+  cue = name;
   if (own.length) {
     const s = ctx.createBufferSource();
     s.buffer = own[Math.floor(Math.random() * own.length)];
     s.playbackRate.value = CLIMB[name]?.(...a) ?? 1;
-    s.connect(fxBus);
+    const g = at(fxBus, mixOf(nameOf(s.buffer)));
+    s.connect(g);
     s.start();
+    heard({ cue, file: nameOf(s.buffer), secs: s.buffer.duration });
+    cue = '';
     return;
   }
   SOUND[name]?.(play, ...a);
+  cue = '';
 }
 export function spinLoop(on) {
   if (!ctx) return;
   if (on && !spinNode) {
     const [f, v, o] = REEL;
+    cue = 'reels turning';
     spinNode = play(f, v, { ...o, ms: 6e5, fade: 0.08 });
   }
   if (!on && spinNode) {

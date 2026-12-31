@@ -66,6 +66,19 @@ const ACT = {
       ],
     };
   },
+  // ... but once the treasure is found he is the happiest of them all, both arms in the air
+  kilroyGlad: (t) => {
+    const w = hill(t, 0, 0.16, 0.86, 1),
+      wave = S(t, 3);
+    return {
+      w,
+      R: [-2.55 + 0.16 * wave, -0.1],
+      L: [-2.55 - 0.16 * wave, 0.1],
+      b: [-0.08, 0.1 * S(t, 1), 0.05 * wave],
+      h: [-0.16, 0.2 * S(t, 1)],
+      up: 0.1,
+    };
+  },
   pippin: pip,
   pippinSafari: pip,
   pippinWinter: pip,

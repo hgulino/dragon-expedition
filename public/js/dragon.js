@@ -7,6 +7,11 @@ const S = 0.0165,
   M = (o) => new THREE.MeshStandardMaterial(o),
   at = (x, y, z) => new THREE.Vector3(x, -y, -z);
 const FLAME = new THREE.Vector3(0, -0.383, 0.924); // which way the flame piece points
+// The flame has two little bars at its foot, a quarter turn apart, and either one plugs into the side of his mouth. So it sits flat or on
+// edge, nothing in between, and all it can do is tip up and down on the bar that is plugged in.
+const ACROSS = new THREE.Vector3(1, 0, 0),
+  PEG = [0, Math.PI / 2].map((a) => new THREE.Quaternion().setFromAxisAngle(FLAME, a)),
+  TIP = [0.04, -0.2, 0.16, -0.06, 0.24, -0.14, 0.1, -0.26];
 let mats = null;
 export async function loadDragon() {
   mats = {
@@ -123,9 +128,8 @@ export class Dragon {
     this.fire.visible = f > 0;
     if (f > 0) {
       const n = FRAME12(t);
-      this.fire.quaternion.setFromAxisAngle(FLAME, n * 2.2);
-      this.fire.rotateX(0.16 * Math.sin(n * 5.1));
+      this.fire.quaternion.setFromAxisAngle(ACROSS, TIP[n % TIP.length]).multiply(PEG[(n >> 1) % 2]);
       this.fire.scale.setScalar(1.35);
-    } // the flame piece from the box, turned to a new pose twelve times a second
+    } // a new pose twelve times a second, but only ones the real piece can take
   }
 }

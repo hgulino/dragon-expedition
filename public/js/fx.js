@@ -5,12 +5,14 @@ import { REGIONS } from './regions.js';
 import { boxPaper, boxBorder, dashes, smooth, ground, DRAGON_BOX } from './boxmap.js';
 import { FRAME12 } from './flame.js';
 import { rand } from './util.js';
+import { drawLift } from './liftoff.js';
 
 export class FX {
   constructor() {
     this.p = [];
     this.fly = new Set();
     this.wall = null;
+    this.lift = null; // the balloon or the cloud that hides the screen, see liftoff.js
     this.flash = 0;
     this.flashCol = '255,240,200';
     this.fountain = 0;
@@ -962,6 +964,7 @@ export class FX {
     }
     for (const o of this.fly) o.draw(g, o.x, o.y, o.t);
     this.drawTrap(g);
+    drawLift(g, this);
     if (this.flash > 0) {
       g.fillStyle = `rgba(${this.flashCol},${this.flash})`;
       g.fillRect(0, 0, this.W, this.H);

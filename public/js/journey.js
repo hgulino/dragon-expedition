@@ -2,11 +2,12 @@
 import { cardBack, FACTORS } from './cards.js';
 import { T, $, tween, wait, skip, PHONE } from './core.js';
 import { bakeRegion, SPR } from './sprites.js';
-import { REGIONS, PARTY } from './regions.js';
+import { REGIONS, PARTY, FLIGHT } from './regions.js';
+import { liftOff, throughCloud } from './liftoff.js';
 import { setRegion as audioRegion, sfx, duck, cry, cut, settle } from './audio.js';
-import { game, reels, fx, lego, logo } from './shared.js';
+import { game, reels, fx, logo } from './shared.js';
 import { drawTrail } from './layout.js';
-import { dealCard, now, nowCard, showPower, say, kick, refresh } from './hud.js';
+import { dealCard, now, nowCard, showPower, say, kick, refresh, pips } from './hud.js';
 import { bn, banner, hideBanner, say1, bubble } from './words.js';
 import { low, celebrate } from './bonus.js';
 import { attracting, stopAttract } from './attract.js';
@@ -17,7 +18,7 @@ export async function enterRegion(i, got = i) {
   game.region = i;
   game.held = got;
   const R = REGIONS[i];
-  await Promise.all([bakeRegion(i), game.stage.photo(i)]);
+  await Promise.all([bakeRegion(i), game.stage.fetch(i)]);
   game.stage.setRegion(i);
   game.stage.warm([game.stage.near.group, game.stage.drg.group]);
   reels.region = R;
@@ -32,7 +33,7 @@ export async function enterRegion(i, got = i) {
 // After the finale: outside, in daylight, with Johnny in front, the others beside him and the dragon free in the sky.
 export async function enterParty() {
   game.stage.resetFinale();
-  await Promise.all([bakeRegion(PARTY), game.stage.photo(PARTY)]);
+  await Promise.all([bakeRegion(PARTY), game.stage.fetch(PARTY)]);
   game.stage.setRegion(PARTY);
   game.stage.warm([game.stage.near.group, game.stage.drg.group]);
   reels.region = PARTY;
@@ -42,6 +43,25 @@ export async function enterParty() {
   document.documentElement.style.setProperty('--glow', PARTY.glow);
   now.style.visibility = 'hidden';
   drawTrail();
+}
+// Up into the Aero Nomad, for the bonus on Mount Everest.
+async function enterFlight() {
+  await Promise.all([bakeRegion(FLIGHT), game.stage.fetch(FLIGHT)]);
+  game.stage.setRegion(FLIGHT);
+  game.stage.warm([game.stage.near.group, game.stage.drg.group]);
+  fx.setDrift(FLIGHT.weather.kind);
+  audioRegion(FLIGHT);
+}
+// Hides the screen while a bonus is set up behind it: falling stones, or on Mount Everest the balloon that has come for them.
+export async function cover(mid) {
+  if (REGIONS[game.region].id !== 'everest' || game.stage.region.party) return fx.trap(mid);
+  if (game.stage.region.flight) return throughCloud(fx, mid);
+  say('THE AERO NOMAD! DR. KILROY TO THE RESCUE!');
+  bubble('*Grab the rope!* I am most certainly not landing here!', game.L.W * 0.5, game.L.H * 0.6, 2200);
+  return liftOff(fx, async () => {
+    await enterFlight();
+    await mid?.();
+  });
 }
 // The dragon is nowhere to be seen at Dragon Fortress until the finale has set him free.
 export const dragonFree = () => game.region !== 5 || !!reels.region.party;
@@ -62,7 +82,7 @@ export async function guardianCard() {
     [front, back] = spin.children;
   for (const [c, src] of [
     [front, SPR.card],
-    [back, (SPR.cardBack ||= cardBack(lego, logo))],
+    [back, (SPR.cardBack ||= cardBack(logo))],
   ]) {
     c.width = src.width;
     c.height = src.height;
@@ -251,9 +271,15 @@ export async function finale() {
 // Leaving a feature: on to the next stop if the bonus earned one, otherwise the booby trap again.
 export async function leave(mid) {
   const to = game.playing?.travel;
-  if (!REGIONS[to]) return fx.trap(mid);
+  if (!REGIONS[to])
+    return game.stage.region.flight
+      ? throughCloud(fx, async () => {
+          mid?.();
+          await enterRegion(game.region, game.held);
+        })
+      : fx.trap(mid);
   skip.off();
-  $('#pips').style.display = 'none';
+  pips(null);
   reels.exitHold();
   reels.useGiant = false;
   reels.theme = 'base';
