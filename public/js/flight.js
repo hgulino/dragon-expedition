@@ -3,7 +3,8 @@
 // The only real models are the basket, the burner and whoever is aboard.
 import { THREE, Kit, C } from './models.js';
 import { T, asset } from './core.js';
-import { CAST, biplaneKit } from './cast.js';
+import { CAST, runner } from './cast.js';
+import { biplane } from './biplane.js';
 import { sfx } from './audio.js';
 import { brickFlame, FRAME12 } from './flame.js';
 import { clamp, rng, canvas } from './util.js';
@@ -207,6 +208,25 @@ export function aeroBalloon() {
   g.skin = m;
   return g;
 }
+// All of the Aero Nomad as it looks from outside, with its fire on. who: everybody in the basket
+export function nomad(...who) {
+  const g = new THREE.Group(),
+    bag = aeroBalloon(),
+    fire = brickFlame(0);
+  bag.position.y = BAG;
+  bag.rotation.y = 0.12;
+  fire.position.y = BURNER + 0.35;
+  fire.scale.multiplyScalar(1.7);
+  g.add(basket(), bag, fire);
+  who.forEach((q, i) => {
+    q.root.position.set(-0.4 + 2.2 * i, 0, 1.2);
+    q.root.scale.setScalar(1 / CRAFT);
+    g.add(q.root);
+  });
+  g.scale.setScalar(CRAFT);
+  g.fire = fire;
+  return g;
+}
 // The dark red propeller behind the basket that pushes them along
 function propeller() {
   const box = new THREE.Group(),
@@ -249,25 +269,17 @@ function crate() {
   return hook;
 }
 
-// The biplane of the comic in the set's instructions, with its noise written behind it
-function biplane() {
+// Lord Sinister in his biplane, as in the comic of the set's instructions, with its noise written behind it
+function raider() {
   const box = new THREE.Group(),
-    k = biplaneKit(new Kit(), false),
-    p = new Kit(),
-    model = new THREE.Group(),
-    pilot = CAST.sinister();
-  p.box(3.2, 0.3, 0.06, 0x4e140c).cyl(0.16, 0.16, 0.3, 0x9ba1a6, { rx: Math.PI / 2 });
-  const spin = p.build();
-  spin.position.z = 1.5;
-  pilot.root.scale.setScalar(0.42);
-  pilot.root.position.set(0, -0.62, -0.75);
-  model.add(k.build(), spin, pilot.root);
-  const say = noise('VROOOOM!', '#ff5a3a', '#c8100c'),
+    model = biplane(runner('pilot')),
+    say = noise('VROOOOM!', '#ff5a3a', '#c8100c'),
     bang = noise('SPLUUUFF!', '#d8f4ff', '#2a62d8'),
     snow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap(), transparent: true, depthWrite: false, fog: false }));
   box.add(model, say, snow, bang);
   box.visible = false;
-  Object.assign(box, { model, spin, say, bang, snow });
+  model.traverse((m) => (m.castShadow = false));
+  Object.assign(box, { model, say, bang, snow });
   return box;
 }
 // A noise written the way the comic writes it
@@ -298,7 +310,7 @@ export function buildFlight(R) {
     craft = new THREE.Group(),
     bag = aeroBalloon(),
     prop = propeller(),
-    plane = biplane(),
+    plane = raider(),
     box = crate(),
     fires = [],
     U = back.material.uniforms,
@@ -469,9 +481,9 @@ export function buildFlight(R) {
         half = (17.6 - z) * 0.3 * Math.max(0.55, w / h) + 7;
       plane.position.set(out.way * half * (1 - 2 * q), craft.position.y + (wide ? 5 : 7.5) - 3.2 * Math.sin(q * 3.14) + 2 * q, z);
       plane.rotation.set(0.12 * Math.sin(t * 2.2), out.way > 0 ? -1.35 : 1.35, 0.25 * out.way * Math.sin(q * 3.1) + 0.08 * Math.sin(t * 3));
-      plane.model.scale.setScalar(1.7);
-      plane.spin.rotation.z = t * 40;
-      plane.say.position.set(out.way * 6.2, 2.1, -0.4);
+      plane.model.scale.setScalar(0.46);
+      plane.model.whirl(t * 40, 1);
+      plane.say.position.set(out.way * 7.4, 2.6, -0.4);
       plane.say.material.rotation = -0.16 * out.way;
       plane.say.scale.set(8.4, 2.36, 1).multiplyScalar(0.8 + 0.08 * Math.sin(t * 9));
       const hit = 0.52,
@@ -485,7 +497,7 @@ export function buildFlight(R) {
           side = (17.6 - far) * 0.3 * Math.max(0.55, w / h);
         plane.position.set(side * (wide ? 1 - 0.18 * k : 1.35 - 0.2 * k), craft.position.y + (wide ? 9 : 13) - 3 * k - 3 * k * k, far);
         plane.rotation.set(0.5 * k, Math.PI + 0.5, 0.9 * k * Math.sin(t * 7));
-        plane.say.position.set(4, 4, 0);
+        plane.say.position.set(5.5, 5.5, 0);
         if (gone && !out.boom) {
           out.boom = true;
           sfx('rumble', 1300);

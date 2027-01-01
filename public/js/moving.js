@@ -85,7 +85,54 @@ function passage(list) {
   at.turn = table;
   return { of, base, at };
 }
-const PLANS = { jungle: roar, yeti: hideout, junchi: passage };
+// The set of Mount Everest, 7417 Temple of Mount Everest, from its white baseplate. The bridge lies on two pins, and a third one at its left end keeps
+// it from rolling over. The doors, held shut by a bar; behind them a pair of axes on an axle under the roof, and a flap in the floor that throws
+// whoever steps on it out again. Under the floor a wall of ice that slides aside, and behind it the sword, between two flames.
+function temple(list) {
+  const base = list.find((q) => q.p === '3857.dat')?.m,
+    wall = list.find((q) => q.p === '6083.dat' && q.m[0] - (base?.[0] ?? 0) > 200)?.m;
+  if (!base || !wall || base[3] < 0.99 || base[7] < 0.99) return null;
+  const flags = [],
+    fires = [];
+  const of = list.map(({ p, m }, i) => {
+    const n = p.replace('.dat', ''),
+      x = m[0] - base[0],
+      up = base[1] - m[1],
+      z = m[2] - base[2],
+      near = (a, b, r = 12) => Math.hypot(x - a, up - b) < r;
+    if (n === '30153') return 'gem';
+    if (n === '59') return 'sword';
+    if (n === '4495a') return (flags.push([x, i]), 'flag');
+    if (n === '6126a') return (fires.push([up, x, z, i]), 'fire');
+    if (n === '30284') return 'shoes';
+    if (/^6636p/.test(n)) return 'bar';
+    if (n === '2549' || (n === '3701' && x > -280 && x < 40)) return 'bridge';
+    if (x < -260 && up > 140 && up < 170 && (n === '4519' || n === '4589')) return 'pin';
+    if (x > 85 && x < 125 && up > 200 && ['30223', '3710', '2540'].includes(n)) return z < (n === '30223' ? 60 : 59) ? 'doorN' : 'doorF';
+    if (x > 165 && up > 335 && ['4438', '6538b', '6553', '3708', '32039', '3849', '3713'].includes(n)) return 'axes';
+    if (n === '30042' || (n === '3020' && up > 170) || (n === '3068b' && up > 180)) return 'flap';
+    if (x > 200 && x < 240 && up > 120 && up < 165 && ['3941', '44294', '2736', '32039'].includes(n)) return 'crank';
+    if (
+      z < -40 &&
+      up > 20 &&
+      up < 185 &&
+      (i === list.indexOf(wall) || ['6083', '3004', '3005', '3040b'].includes(n)) &&
+      x > 130 &&
+      !near(310, 24)
+    )
+      return 'wall';
+    return null;
+  });
+  flags.sort((a, b) => a[0] - b[0]).forEach(([, i], k) => (of[i] = 'flag' + k)); // 0 is the one on the mast
+  // 0 and 1 stand beside the sword, 2 and 3 on the skulls outside
+  fires.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).forEach(([, , , i], k) => (of[i] = 'fire' + k));
+  if (!['gem', 'sword', 'bar', 'bridge', 'pin', 'doorN', 'doorF', 'axes', 'flap', 'wall', 'fire3'].every((k) => of.includes(k)))
+    return null;
+  const at = {};
+  of.forEach((name, i) => (at[name] ||= list[i].m));
+  return { of, base, at };
+}
+const PLANS = { jungle: roar, yeti: hideout, junchi: passage, everest: temple };
 
 // raw, bin: the two files of a model. Gives { box, piece: { name: a group for each piece }, where: { name: its place },
 // at(x, up, z): a point measured from the baseplate }, or null if this is no model with moving pieces.
@@ -150,7 +197,7 @@ export function takeApart(raw, bin, place = 'jungle') {
       s.setIndex(g.idx);
       const m = new THREE.Mesh(s, MATERIAL[kind]);
       m.receiveShadow = true;
-      m.castShadow = /^(plank|bush|wall|drawer|flag|icicle|turn|torch|cone)/.test(name);
+      m.castShadow = /^(plank|bush|wall|drawer|flag|icicle|turn|torch|cone|bridge|pin|door|bar|axes|flap|sword|shoes)/.test(name);
       o.add(m);
     });
     box.add(o);

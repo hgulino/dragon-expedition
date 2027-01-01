@@ -1,11 +1,13 @@
 // Runs in index.html, the page for GitHub Pages, in place of the server: the same game, without tickets, high scores or a prize to win.
-// settings.json comes from the real server, see server/web.js.
+// settings.json comes from the real server, see server/web.js. The page that works without internet runs this as well. There "packed" has every
+// file, see tools/offline/unpack.js.
 import { makeGame } from '../server/game.js';
 import { advise } from '../server/advice.js';
 import { REGIONS } from '../public/js/regions.js';
 
-const near = (path) => new URL(path, import.meta.url);
-const { config, tuning, table, prizeImage, audio, fx } = await (await fetch(near('settings.json'))).json();
+const packed = globalThis.packed,
+  get = (path) => (packed ? packed.load(path) : fetch(new URL('..' + path, import.meta.url)));
+const { config, tuning, table, prizeImage, audio, fx } = await (await get('/web/settings.json')).json();
 const KEEP = 'oe-saved-game';
 const $ = (s) => document.querySelector(s);
 const clients = new Set();
@@ -92,9 +94,12 @@ globalThis.gameHost = {
     if (path === '/api/region') return answer({ region: game.state.region });
     if (path === '/api/audio') return answer(audio);
     if (path === '/api/audio/fx') return answer(fx);
-    if (path === '/api/builds') return fetch(near('../builds/list.json'));
-    if (path.startsWith('/builds/')) return fetch(near('..' + path));
+    if (path === '/api/builds') return get('/builds/list.json');
+    if (path.startsWith('/builds/')) return get(path);
+    if (packed) return get('/public' + path);
   },
+  asset: packed && ((path) => packed.asset('/public' + path)),
+  open: packed && ((frame, path) => packed.open(frame, path && '/public' + path)),
   socket() {
     const c = { readyState: 1, send: (text) => hear(c, JSON.parse(text)), close() {} };
     clients.add(c);
@@ -136,6 +141,7 @@ for (const [text, what] of [
   ['Villain chase', 'chase'],
   ['Kilroy and the amber gem', 'theft'],
   ['Pippin and the green gem', 'hideout'],
+  ['Johnny and the Golden Sword', 'summit'],
   ['Johnny and the red gem', 'passage'],
   ['The Aero Nomad', 'airlift'],
   ['Dragon strike', 'strike'],
@@ -174,7 +180,8 @@ full.onclick = () =>
   );
 
 // ---------- the menu, over both views ----------
-const open = (frame, page) => (frame.src = page ? 'public/' + page : 'about:blank');
+const open = (frame, page) =>
+  packed ? packed.open(frame, page && '/public/' + page) : (frame.src = page ? 'public/' + page : 'about:blank');
 const rules = $('#rules');
 rules.lastElementChild.onclick = () => {
   rules.hidden = true;

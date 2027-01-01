@@ -1,9 +1,11 @@
 // The six locations, one landmark each, taken from the set box art.
 import { THREE, Kit, C, plastic } from './models.js';
-import { skullParts, flameParts, scimitarParts, balloonKit, biplaneKit, propKit } from './cast.js';
+import { skullParts, flameParts, scimitarParts, balloonKit, runner } from './cast.js';
+import { biplane } from './biplane.js';
 import { elephant } from './elephant.js';
 import { buildFlight } from './flight.js';
 import { buildNature } from './nature.js';
+import { buildHighland } from './highland.js';
 import { rng, canvas } from './util.js';
 const NAVY = 0x1c2f78,
   TERRA = 0xb4501e,
@@ -545,6 +547,12 @@ export function buildScene(R, hide = []) {
     to = (what) => (hide.includes(what) ? new Kit() : all), // a kit of its own is never shown
     k = to('props'),
     out = { group: g, lanterns: [], movers: [], hide };
+  let avoid = () => {};
+  // models have been put here, or moved. bare: there is no baseplate
+  out.settle = (models, bare) => {
+    out.nature?.settle(models, bare);
+    avoid(models);
+  };
   const lm = new Kit();
   if (!hide.includes('landmark')) LANDMARK[id](lm);
   const L = lm.build();
@@ -640,20 +648,36 @@ export function buildScene(R, hide = []) {
     });
   }
   if (id === 'everest') {
-    const p = biplaneKit(new Kit(), false).build(),
-      pr = propKit().build();
-    p.add(pr);
-    p.scale.setScalar(0.5);
+    const p = biplane(runner('pilot')),
+      eye = new THREE.Vector3(0, 5.2, 17.6), // the camera's place
+      box = new THREE.Box3();
+    let far = 1;
+    p.traverse((m) => {
+      m.castShadow = false;
+      if (m.material && !m.material.transparent) m.renderOrder = 1; // after the sky: that hangs nearer than the plane may fly
+    });
     g.add(p);
     out.movers.push({
       o: p,
       f: (o, t) => {
         const a = t * 0.33;
-        o.position.set(11 * Math.cos(a), 9.4 + 0.6 * Math.sin(a * 2.3), -10 + 5 * Math.sin(a));
+        o.position.set(11 * Math.cos(a), 9.4 + 0.6 * Math.sin(a * 2.3), -9 + 6.5 * Math.sin(a)); // clear of the roof of our own temple
+        o.position.sub(eye).multiplyScalar(far).add(eye);
+        o.scale.setScalar(0.15 * far);
         o.rotation.set(0.05 * Math.sin(t), -a, -0.35, 'YXZ');
-        pr.rotation.z = t * 22;
+        p.whirl(t * 22, 1);
       },
     });
+    // It does not fly through a model that stands in its way, but behind it: farther off and as much bigger, so that it looks the same
+    avoid = (models) => {
+      far = 1;
+      for (const m of models) {
+        box.makeEmpty();
+        for (const q of m.children) if (!q.userData.shade) box.expandByObject(q);
+        if (box.max.y > 7 && box.min.x < 13 && box.max.x > -13 && box.max.z > -18 && box.min.z < 0)
+          far = Math.max(far, (eye.z + 5 - box.min.z) / (eye.z + 2.5));
+      }
+    };
   }
   if (id === 'junchi') {
     lanterns(g, out, [
@@ -693,8 +717,9 @@ export function buildScene(R, hide = []) {
   });
   g.add(sceneMesh);
   // a LEGO baseplate standing on real-looking ground
-  if (id === 'junchi') {
-    out.nature = buildNature(hide.includes('nature'));
+  const land = { everest: buildHighland, junchi: buildNature }[id];
+  if (land) {
+    out.nature = land(hide.includes('nature'));
     g.add(out.nature.group);
     out.ground = out.nature.ground;
   } else {

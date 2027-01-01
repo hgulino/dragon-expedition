@@ -83,6 +83,30 @@ const PARTS = [
   '6057', // the girders of the Aero Nomad: ladder with clips, and the rigging it is clipped to
   '2598', // its balloon: two of these canopies
   '15790', // its propeller
+  '30284',
+  '30162',
+  '2524', // snowshoes, binoculars and the Sherpa's backpack
+  ...[
+    '2413',
+    '2445',
+    '3034',
+    '3032',
+    '3021',
+    '3022',
+    '3023b',
+    '3710',
+    '4871',
+    '3005',
+    '3062b',
+    '3622',
+    '3701',
+    '3747b',
+    '3794a',
+    '3039',
+    '4287a',
+  ],
+  ...['41767', '41768', '41769a', '41770a', '43337', '30010', '2340', '4150', '2555', '4079', '3829c01', '4266', '4185a', '3705'],
+  ...['30157a', '42610', '51011', '2655', '3464b'], // Lord Sinister's biplane, put together in biplane.js
 ];
 // Parts that are seen large get LDraw's finer curves (48 sides instead of 16) wherever the library has them.
 const library = new Library(lib, { mine: [path.join(here, 'my-parts')], fine: ['6141'] }),

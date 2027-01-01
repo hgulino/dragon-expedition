@@ -110,7 +110,7 @@ const put = (i, box) => {
 };
 // What grows in a place makes room for the models, as it does in the game
 const settle = () =>
-  stage.set.nature?.settle(
+  stage.set.settle(
     here()
       .map((i) => models.get(i.id)?.box)
       .filter((o) => o?.parent),

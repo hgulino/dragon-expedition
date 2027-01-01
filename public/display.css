@@ -1384,6 +1384,7 @@ ol.board span {
   padding: 0.5em 1.5em;
 }
 .think canvas {
+  position: static;
   display: block;
 }
 .think::before,

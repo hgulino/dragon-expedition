@@ -33,6 +33,17 @@ Nothing has to be built: it is always the version that was pushed last. `index.h
 tuning come from `web/settings.json`, which `Start.bat` keeps up to date when you save changes. The PIN, the alert topic and the Wi-Fi password never go in there.
 Your own models show up if the folder `builds` is pushed as well.
 
+### Without internet
+
+The whole game also exists as one file, `public/offline.html` (67 MB): the same game as on GitHub Pages, with everything inside. Save it once and it plays anywhere.
+
+- **From GitHub Pages:** tap **SHOW ME**, then **Save the whole game as one file**. That page is `public/save.html`.
+- **From the PC, over Wi-Fi:** with `Start.bat` running, open the printed address with `/save.html` on the end.
+- **By cable or cloud:** copy `public/offline.html` to the phone's Download folder and open it with Chrome. On a computer, double-click it.
+
+The file does not update by itself. After changing the game, the tuning or your models, run `runtime\node.exe tools\offline-build.mjs` and save it again. It takes the
+odds, prize and tuning from `web/settings.json`, so the PIN, the alert topic and the Wi-Fi password are never in it.
+
 ## One expedition, one ticket
 
 Every player starts at stop 1 with a spin of the treasure wheel, which gives 100,000 to 1,000,000 studs (twelve equal slices; change the amounts on the Attendant
@@ -91,14 +102,14 @@ At Scorpion Palace the dark grey DUPLO boulder of set 7418 rolls after Pippin, w
 ## The way into the bonus
 
 In the Jungle, at the Yeti's Hideout and at the Passage of Jun-Chi nobody sees the monster at first: the adventurer stands in front with their own card (Dr. Kilroy, Miss Pippin Reed,
-Johnny Thunder). When a bonus is won there, a film begins. It has two halves:
+Johnny Thunder). When a bonus is won there, a film begins. So it does at the Temple of Mount Everest, where Ngan Pa stands in front all the time. It has two halves:
 
 1. Before the bonus the adventurer takes the gem and the monster wakes up. Its card flips over (`public/js/intro.js`), and the film stops there. The monster now holds on to the reels, and its card counts.
-2. After the bonus, when everything is counted, the film goes on and shows how it ends. Then the adventurer stands in front again, and the map opens.
+2. After the bonus, when everything is counted, the film goes on and shows how it ends. Then the adventurer stands in front again, and the map opens. On Mount Everest the flight of the Aero Nomad is the bonus between the two.
 
 Everywhere else the villain is in front all the time. For the three monsters in front all the time too, set the first switch under "Chang Wu + guardian" on `/tune.html` to 0.
 
-The films are in cinema format, with black bars and a new camera for every shot, and take 40 to 55 seconds, both halves together. A tap on the button skips the half that is playing. "Stories: the gems" on
+The films are in cinema format, with black bars and a new camera for every shot, and take 40 to 60 seconds, both halves together. A tap on the button skips the half that is playing. "Stories: the gems" on
 `/tune.html` sets the speed, the shape of the picture and how far it tips over when Tygurah appears.
 
 **Jungle** (`public/js/theft.js`), after the comic of set 7411. Dr. Kilroy follows his map over the bridge, pushes a bush aside, lowers the map and finds himself in front of Tygurah. Only a
@@ -115,6 +126,11 @@ ice wall (6083), the knob (30236) and the gem (30153). To watch it: "Pippin take
 **Passage of Jun-Chi** (`public/js/passage.js`), after the comic of set 7413. Johnny takes the red gem off its pedestal, something clicks, and the floor turns: it is the 2 x 2 turntable in the middle of the set, and your model really
 turns on it. It spins faster and faster until a torch hits the pillar, and on the other side of the wall stands Jun-Chi. In the second half Johnny pushes him away with the torch, they both go round and round, and Johnny flies out.
 This needs the turntable and the gem of the set. To watch it: "Johnny takes the red gem".
+
+**Temple of Mount Everest** (`public/js/summit.js`), after the comic of set 7417. Lord Sinister lands his biplane in front of the temple, has Ngan Pa bar the doors and pulls the pin of the bridge half out. Then he sees
+through his binoculars who is coming. The bridge rolls over under Johnny, and he hangs there by one hand until the Aero Nomad comes up. In the second half he is back on the platform, and every trap of your model goes off: the axes swing out
+behind the doors, the flap in the floor throws Lord Sinister out through them, and the wall of ice slides away from the Golden Sword. This needs the baseplate (3857) and every moving piece where the instructions put it: bridge and pin,
+doors and bar, axes, flap, sliding wall, sword, gem and the four flames. To watch it: "Johnny takes the Golden Sword".
 
 Without such a model the stones simply fall, as in the other places. What the films share (camera, cuts, walking, falling) is in `public/js/play.js`.
 
@@ -148,7 +164,7 @@ What a round is worth, and how often, is in `WORTH` in `server/math.js`.
 On Mount Everest the bonuses are not Ngan Pa's. The balloon of set 7415 comes up over the whole screen, and when it has passed everybody is in the air, with Dr. Kilroy
 at the burner cord. Lord Sinister's biplane buzzes them ("VROOOOM!"), and when the winnings are counted he ends up in the snow ("SPLUUUFF!"), as in the comic in the
 instructions of the set. The balloon is built from the real parts: canopy 2598 (twice), rigging 6057, ladder 6020, railing 30056, propeller 15790.
-"Everest airlift" on `/tune.html` plays it and has the size, height, camera angle, speed, swaying and how often the plane comes. The code is in `public/js/flight.js` (balloon, plane, mountains)
+"Everest airlift" on `/tune.html` plays it and has the size, height, camera angle, speed, swaying and how often the plane comes. The code is in `public/js/flight.js` (balloon, mountains), `public/js/biplane.js` (his plane, the one of set 7417)
 and `public/js/liftoff.js` (what covers the screen).
 
 ### "Soft Matte": the style of the painted mountains
@@ -266,12 +282,14 @@ The alert repeats every minute (up to 10 times) until you press **Prize handed o
 | Small helpers used everywhere | `public/js/util.js` |
 | Settings, pictures and network of the server | `server/settings.js`, `server/pictures.js`, `server/network.js` |
 | The game on GitHub Pages | `index.html` and `web/host.js`; its settings are written by `server/web.js` |
+| The one file that works without internet | `tools/offline-build.mjs` and `tools/offline`; the page to save it from is `public/save.html` |
 | PIN, port, starting studs without the wheel, idle reset | `config.json` (restart afterwards) |
 | Pays and symbol weights | `server/math.js`, then `runtime\node.exe server\simulate.js` to check |
 | Places: names, symbols, card stats, sky, weather | `public/js/regions.js` |
 | Landmarks and scenery | `public/js/scenes.js`; the elephant is `public/js/elephant.js` |
 | Landscape paintings behind the sets | `public/art/bg/<id>.webp`; `photo` in `regions.js` sets width, height and sideways shift |
 | The country around the Passage of Jun-Chi, after the front page of the 7413 instructions | dirt, grass, bamboo and ripples: `public/js/nature.js`. The Great Wall and the mountains go half way round the place, and `tools/passage-backdrop.mjs` paints them and the dirt |
+| The country around the Temple of Mount Everest, after the front page of the 7417 instructions | rubble, snow and stones: `public/js/highland.js`. `tools/everest-backdrop.mjs` paints the mountains and the rubble. What both countries share: `public/js/ground.js` and `tools/paint.mjs` |
 | What each character does on the reels | `public/js/gestures.js`; how often under Reels (`reel.idleSec`) on `/tune.html` |
 | The celebration | `celebrate` in `public/js/bonus.js`, `PARTY` in `public/js/regions.js`, `PARTY_WHEEL` in `server/math.js` |
 | Letters A K Q J, built from bricks | `public/js/letters.js`; colours in `regions.js` |
@@ -283,7 +301,7 @@ The alert repeats every minute (up to 10 times) until you press **Prize handed o
 | Your own LEGO builds | `/scenes.html`; code in `public/js/editor.js`, `public/js/bake.js`, `server/ldraw.js` |
 | LEGO flames, 12 poses a second | `public/js/flame.js` |
 | Game over: the villain with his revolver, scimitar, fists or (Chang Wu) his two guards, the running explorers, Lord Sinister's golf clap and his hook | `public/js/gameover.js` |
-| The films: Dr. Kilroy and the amber gem (Jungle), Pippin and the green gem (Yeti's Hideout), Johnny and the red gem (Passage of Jun-Chi) | `public/js/theft.js`, `public/js/hideout.js`, `public/js/passage.js`; what they share in `public/js/play.js`; the moving pieces of your models in `public/js/moving.js`; stars in `public/js/stars.js` |
+| The films: Dr. Kilroy and the amber gem (Jungle), Pippin and the green gem (Yeti's Hideout), Johnny and the red gem (Passage of Jun-Chi), Johnny and the Golden Sword (Temple of Mount Everest) | `public/js/theft.js`, `public/js/hideout.js`, `public/js/passage.js`, `public/js/summit.js`; what they share in `public/js/play.js`; the moving pieces of your models in `public/js/moving.js`; stars in `public/js/stars.js` |
 | Finale: inside the temple | `public/js/finale.js` |
 | Villain cards | `public/js/cards.js` (drawing), `public/js/regions.js` (names and numbers) |
 | Real LEGO part shapes | `public/art/ldraw.*`, made by `tools/ldraw-build.mjs` (below) |

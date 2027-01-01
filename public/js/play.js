@@ -1,11 +1,12 @@
 // What the stories on the way into a bonus have in common: a small play with two figures on the LEGO model of a set that stands in the place.
-// theft.js is the one for the Jungle, hideout.js the one for the Yeti. moving.js takes the model apart for them.
+// theft.js is the one for the Jungle, hideout.js for the Yeti, passage.js for Jun-Chi, summit.js for Mount Everest. moving.js takes the model apart for them.
 // Each is told in two halves, begin() and finish(), with the bonus in between: somebody takes the gem and a monster wakes up. While the reels turn
 // the monster holds on to them, wide awake, and only when everything is won and counted do we hear how it ends.
 // Places are measured from the middle of the model's baseplate in LDraw numbers (20 = one stud): x to the right, up, and z away from us.
 import { THREE } from './models.js';
 import { T, tween, wait } from './core.js';
 import { mix, clamp } from './util.js';
+import { stride } from './cast.js';
 
 const PACE = 1.1, // everything they do takes this much longer than the numbers in the stories say
   LENS = 32, // degrees from the top to the bottom of the picture
@@ -175,6 +176,27 @@ export class Play {
     if (this.S.play !== this || !this.running) return;
     if (two) this.wreck();
     else this.middle();
+  }
+  // On foot to another place. arms: how he holds them on the way
+  async trek(q, to, ms, on, arms = [q.armL, q.armR].map((m) => m.rotation.clone())) {
+    const a = [q.x, q.up, q.z],
+      steps = Math.max(1, Math.round(Math.hypot(to[0] - a[0], to[2] - a[2]) / 26));
+    let n = 0;
+    await this.go(
+      ms,
+      (t) => {
+        const w = t * steps * Math.PI;
+        this.put(q, mix(a[0], to[0], t), mix(a[1], to[1], t) + 2.5 * Math.abs(Math.sin(w)), mix(a[2], to[2], t));
+        stride(q, w);
+        [q.armL, q.armR].forEach((m, i) => m.rotation.copy(arms[i]));
+        if (Math.floor(t * steps) > n) {
+          n = Math.floor(t * steps);
+          on.step();
+        }
+      },
+      [0.2, 0.2, 0.8, 0.9],
+    );
+    this.stand(q);
   }
   stand(q) {
     q.step.L.rotation.x = q.step.R.rotation.x = 0;

@@ -15,6 +15,7 @@ import { setWin, say, kick, countUp, winPos, refresh } from './hud.js';
 const STORY = {
   theft: { at: 0, needs: 'NEEDS SET 7411 IN THE JUNGLE (SCENE EDITOR)' },
   hideout: { at: 2, needs: "NEEDS SET 7412 AT THE YETI'S HIDEOUT (SCENE EDITOR)" },
+  summit: { at: 3, needs: 'NEEDS SET 7417 AT MOUNT EVEREST (SCENE EDITOR)' },
   passage: { at: 4, needs: 'NEEDS SET 7413 AT THE PASSAGE OF JUN-CHI (SCENE EDITOR)' },
 };
 
@@ -136,6 +137,8 @@ export async function preview(what) {
     if (what === 'airlift') {
       const back = game.region;
       if (REGIONS[back].id !== 'everest') await enterRegion(3, game.held);
+      await game.stage.ready;
+      if (game.stage.play) game.stage.play.half = true; // only the flight, without the story around it
       await cover(async () => game.stage.acts.lurk());
       game.stage.acts.host();
       await wait(11000);

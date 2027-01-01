@@ -3,7 +3,8 @@
 import { brickFlame } from './flame.js';
 import { THREE, makeEnvironment, buildChest, buildStud, Kit, arm } from './models.js';
 import { buildLetter } from './letters.js';
-import { CAST, GEAR, runner, stride, balloonKit, biplaneKit } from './cast.js';
+import { CAST, GEAR, runner, stride, balloonKit } from './cast.js';
+import { planeKit, propKit, NOSE } from './biplane.js';
 import { elephant } from './elephant.js';
 import { gesture } from './gestures.js';
 import { LANDMARK, wheelGate } from './scenes.js';
@@ -148,6 +149,7 @@ function frost(src, card) {
 }
 // Gold and gems catch the light: a soft band slides across, then points on the brightest edges twinkle. Drawn additively on top.
 const SHINY = { scimitar: 'gold', shield: 'gold', helmet: 'gold', sword: 'gold' },
+  HALO = ['scorpion', 'biplane'], // dark things: a light behind them
   GF = 22;
 function glint(src, kind, size = 144) {
   const small = canvas(48),
@@ -409,10 +411,15 @@ async function bake(name, obj, o = {}) {
   if (o.tilt) {
     obj.rotation.x += o.tilt;
   }
-  const box = new THREE.Box3().setFromObject(obj),
+  if (o.snug) {
+    holder.rotation.y = o.yaw ?? -0.12;
+    holder.updateMatrixWorld(true);
+  }
+  const box = new THREE.Box3().setFromObject(obj, !!o.snug),
     c = box.getCenter(new THREE.Vector3()),
     sz = box.getSize(new THREE.Vector3());
   let half = (Math.max(sz.x, sz.y) / 2) * (o.ice ? 1.16 : 1.1);
+  if (o.snug) holder.worldToLocal(c);
   if (o.view) {
     half = o.view[2];
     c.set(0, o.view[1], o.view[0]);
@@ -448,10 +455,11 @@ async function bake(name, obj, o = {}) {
       g.save();
       g.shadowColor = 'transparent';
       g.globalCompositeOperation = 'destination-over';
-      const G = g.createRadialGradient(size / 2, size * 0.5, size * 0.1, size / 2, size * 0.5, size * 0.5);
-      G.addColorStop(0, 'rgba(255,206,90,.85)');
-      G.addColorStop(0.55, 'rgba(255,160,40,.32)');
-      G.addColorStop(1, 'rgba(255,140,20,0)');
+      const G = g.createRadialGradient(size / 2, size * 0.5, size * 0.1, size / 2, size * 0.5, size * 0.5),
+        cold = o.halo === 'cold';
+      G.addColorStop(0, cold ? 'rgba(226,243,255,.9)' : 'rgba(255,206,90,.85)');
+      G.addColorStop(0.55, cold ? 'rgba(140,198,255,.4)' : 'rgba(255,160,40,.32)');
+      G.addColorStop(1, cold ? 'rgba(110,175,255,0)' : 'rgba(255,140,20,0)');
       g.fillStyle = G;
       g.fillRect(0, 0, size, size);
       g.restore();
@@ -717,14 +725,14 @@ export async function bakeRegion(i, progress) {
       LANDMARK.junchi(k);
       return [k.build(), {}];
     }
-    if (!CAST[id]) return [GEAR[id](), { shiny: SHINY[id] }];
+    if (!CAST[id]) return [GEAR[id](), { shiny: SHINY[id], snug: id === 'biplane' }]; // snug: measured point by point, for a thing that lies askew
     const q = CAST[id]();
     if (q.lens) q.armR.rotation.x = -0.9; // the camera held low, clear of her face
     return [q.root, { crop: CROP[id], card: R.tile, lens: q.lens, act: gesture(R.flight ? 'kilroyGlad' : id, q) }];
   };
   for (const slot of R.flight ? ['emperor'] : ['emperor', 'explorer', 'sword', 'shield', 'helmet']) {
     const [obj, o] = pic(R.skins[slot]);
-    await step(slot, obj, { ...o, halo: R.skins[slot] === 'scorpion' });
+    await step(slot, obj, { ...o, halo: HALO.includes(R.skins[slot]) && (ice ? 'cold' : true) });
   }
   if (R.id === 'everest' && !R.flight) bakeBalloon();
   if (R.flight) return; // only the pilot takes the villain's place on the reels
@@ -958,10 +966,10 @@ const SCENERY = {
   },
   everest: (h) => {
     guard(h, 'nganpa', 6.9, 3.4, -0.3);
-    const p = biplaneKit(new Kit()).build();
+    const p = planeKit(propKit(new Kit(), NOSE)).build();
     p.position.set(-7.6, 10.8, 1);
     p.rotation.set(0.1, 0.9, -0.16);
-    p.scale.setScalar(0.85);
+    p.scale.setScalar(0.24);
     h.add(p);
   },
   junchi: (h) => guard(h, 'junchi', 0, 3.2, 0.2),

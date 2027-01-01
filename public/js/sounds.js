@@ -209,6 +209,39 @@ export const SOUND = {
     p('punch2', 1, { rate: 0.75 });
     p('punch1', 0.6, { rate: 0.7 });
   },
+  // the Temple of Mount Everest (summit.js): Lord Sinister's biplane coming down and running out of breath, the bar across the doors, the pin of the bridge, bit by bit
+  // and then all at once, the bridge rolling over and a hand that gets hold of it, the axes, and the flap in the floor
+  plane: (p, ms = 2300) => p('plane_trimotor_ext_lp_m', 0.6, { ms, fade: 0.35, rate: 1.4, to: 0.85 }),
+  sputter: (p, ms = 1900) => p('plane_trimotor_ext_lp_m', 0.5, { ms, fade: 0.2, rate: 0.95, to: 0.35 }),
+  bar: (p) => {
+    p('stone_block_putdown_02', 0.9);
+    p('lego_attach_large_07', 0.7, { at: 0.04 });
+  },
+  creak: (p) => p(WOOD, 0.8, { rate: 0.9, vary: 0.08 }),
+  pin: (p) => p('lever_lego_02', 0.7, { rate: 1.15, vary: 0.04 }),
+  unpin: (p) => {
+    p('plank_break_off_03', 0.9);
+    p('lego_attach_small_02', 0.6, { rate: 1.3 });
+  },
+  bridge: (p) => {
+    p('plank_wood_fall', 0.9);
+    p('winch_sacrifice_jangle', 0.8);
+    p('woosh1', 0.5, { at: 0.12, rate: 0.8 });
+  },
+  grab: (p) => {
+    p('punch2', 0.7, { rate: 0.9 });
+    p(ATTACH, 0.9);
+    p(WOOD, 0.8, { at: 0.15 });
+  },
+  axes: (p) => {
+    p('sword_swing_02', 0.9, { rate: 0.65 });
+    p('woosh3', 0.7, { rate: 0.75, wet: 0.2 });
+  },
+  svung: (p) => {
+    p('lever_lego_02', 0.8);
+    p('woosh1', 0.8, { at: 0.03 });
+    p('punch2', 0.8, { at: 0.03, rate: 0.8 });
+  },
   // the Aero Nomad: a burst of gas, longer the harder he pulls
   burner: (p, n = 1) => {
     p('ij_fireignite', 0.3 + 0.25 * Math.min(1, n), { vary: 0.06 });

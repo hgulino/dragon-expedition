@@ -237,7 +237,7 @@ export const SCHEMA = {
     8000,
     100,
   ),
-  'theft.dizzy': num('Stories: the gems', 'How much a monster sways when he sees stars', 1, 0, 3, 0.05),
+  'theft.dizzy': num('Stories: the gems', 'How much a monster or villain sways when he sees stars', 1, 0, 3, 0.05),
 
   'flight.size': num('Everest airlift', 'Size of Dr. Kilroy and the balloon', 1, 0.5, 1.6, 0.02),
   'flight.high': num('Everest airlift', 'How high the basket hangs above the reels', 1.05, -1, 5, 0.05),
