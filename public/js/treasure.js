@@ -354,14 +354,7 @@ export function statue() {
     parent.add(o);
     return o;
   };
-  const mounts = [
-    at(body, -0.45, 1.12, 0.78, 0.19, 1.2),
-    at(across, 0, 0, 0, HELD),
-    at(body, 0, 0.62, 0.8, 0.24, 1.2),
-    at(armR.grip, 0, 0, 0, HELD),
-    at(body, 0.45, 1.12, 0.78, 0.19, 1.2),
-    at(head, 0, 0.56, 0, 0.98),
-  ];
+  const mounts = { shield: at(across, 0, 0, 0, HELD), sword: at(armR.grip, 0, 0, 0, HELD), helmet: at(head, 0, 0.56, 0, 0.98) };
   // what it carries before the explorers arrive
   const blade = new THREE.Group();
   blade.add(new Kit().ld('43887', STONE, place(0, -17, 0)).build());
@@ -397,11 +390,4 @@ function heldShield() {
   return g;
 }
 // The loot as worn: the sword, shield and helmet point the right way for the mounts above.
-export const wornLoot = (loot) =>
-  loot.item === 'sword'
-    ? goldSword(BAR / HELD)
-    : loot.item === 'shield'
-      ? heldShield()
-      : loot.item === 'helmet'
-        ? goldHelmet(false)
-        : buildLoot(loot);
+export const wornLoot = ({ item }) => ({ sword: () => goldSword(BAR / HELD), shield: heldShield, helmet: () => goldHelmet(false) })[item]();

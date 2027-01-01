@@ -60,14 +60,18 @@ export const comma = (n) => Math.round(n).toLocaleString('en-US');
 export const short = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n >= 10000 ? +(n / 1e3).toFixed(1) + 'K' : comma(n));
 export const $ = (s) => document.querySelector(s);
 
-// Everything the pages ask of the server goes through here. The copy that is saved on a phone (tools/offline-build.mjs) has no server: it is one
-// file with everything inside, and its first script leaves an object called savedCopy that answers instead.
-const own = globalThis.savedCopy;
-export const load = own ? own.load : (path, options) => fetch(path, options);
-export const asset = (path) => (own ? own.asset(path) : path); // the address of a picture or a font
-export const openPage = (frame, path) => (own ? own.openPage(frame, path) : (frame.src = path || 'about:blank'));
-export const tell = (page, word) => page.postMessage(word, own ? '*' : location.origin);
-export const heard = (e, word) => (own || e.origin === location.origin) && e.data === word;
+// Everything the pages ask of the server goes through here. The game on GitHub Pages has no server: there web/host.js plays it, in the page around
+// this one, and answers instead. All addresses start at the folder "public", wherever that is.
+const own = (() => {
+  try {
+    for (let w = window; ; w = w.parent) if (w.gameHost || w === w.parent) return w.gameHost;
+  } catch {} // in a frame on somebody else's page
+})();
+export const asset = (path) => new URL('..' + path, import.meta.url).href; // the address of a picture, a sound or a page
+export const load = (path, options) => own?.answer(path) || fetch(asset(path), options);
+export const openPage = (frame, path) => (frame.src = path ? asset(path) : 'about:blank');
+export const tell = (page, word) => page.postMessage(word, location.origin);
+export const heard = (e, word) => e.origin === location.origin && e.data === word;
 
 // Each browser keeps one random id. It is how a phone owns its tickets, and how the attendant can lock the main screen and deck.
 export const PHONE = !!own || new URLSearchParams(location.search).has('phone');

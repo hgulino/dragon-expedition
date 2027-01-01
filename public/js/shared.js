@@ -34,6 +34,8 @@ export const game = {
   region: 0,
   waiting: false, // a round is waiting for the screen
   held: 0, // treasures found
+  foe: true, // the card in play is the villain's; false while a monster is still hiding, see intro.js
+  film: null, // a story is being shown as a film: where its picture is, { top, h }
   words: 0, // how many comic sounds the boulder has made
   saverOn: false, // the Wager Saver is on the screen
 };

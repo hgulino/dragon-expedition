@@ -54,6 +54,16 @@ function step(dt) {
   }
   if (fx.quake > 0.2) game.stage.shake = Math.max(game.stage.shake, fx.quake * 0.5);
   if (k) g.translate(qx, qy);
+  if (game.film) {
+    // nothing but the picture, and no dust on the black bars; only the stones that end it cover everything
+    g.save();
+    g.beginPath();
+    g.rect(0, fx.wall ? 0 : game.film.top, game.L.W, fx.wall ? game.L.H : game.film.h);
+    g.clip();
+    fx.draw(g);
+    g.restore();
+    return;
+  }
   game.stage.paintFront(g, game.L.u);
   reels.draw(g);
   if (gloom > 0.01) {

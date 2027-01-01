@@ -17,8 +17,10 @@ export const now = $('#now'),
     now.lastElementChild.append(li);
     return li;
   });
+// Where a monster is still hiding it is the adventurer's card, until intro.js turns up the other one.
+export const cardUp = () => (game.foe ? SPR.card : SPR.heroCard);
 export function dealCard(show = true) {
-  const s = SPR.card;
+  const s = cardUp();
   nowCard.width = 260;
   nowCard.height = 400;
   const q = nowCard.getContext('2d');
@@ -36,10 +38,12 @@ export function dealCard(show = true) {
 export function showPower(P) {
   now.lastElementChild.style.display = P ? '' : 'none';
   P?.forEach((p, i) => {
-    const li = badges[i];
-    li.classList.toggle('off', !p.now);
-    li.lastElementChild.textContent = '+' + p.now;
-    li.firstElementChild.style.setProperty('--p', p.of ? p.left / p.of : 0);
+    const li = badges[i],
+      inside = game.foe && p.foe !== undefined, // the monster's card has only just been turned up
+      n = inside ? p.foe : p.now;
+    li.classList.toggle('off', !n);
+    li.lastElementChild.textContent = '+' + n;
+    li.firstElementChild.style.setProperty('--p', inside ? 1 : p.of ? p.left / p.of : 0);
   });
 }
 // A factor does its work: its badge jumps and says what it did.

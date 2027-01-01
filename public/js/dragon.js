@@ -1,6 +1,6 @@
 // The Golden Dragon of set 7419, built from its real parts (LDraw 75174p01c01) and moved on its real hinges.
 // Model space: +z is the way it faces, +y is up.
-import * as THREE from '/vendor/three.module.js';
+import * as THREE from '../vendor/three.module.js';
 import { part, place } from './ldraw.js';
 import { FRAME12, fireMat } from './flame.js';
 const S = 0.0165,

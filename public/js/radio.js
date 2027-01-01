@@ -1,16 +1,45 @@
-// The bonus music: three swing records coming out of an old radio. A record never runs out. Its beats were measured beforehand
-// (public/audio/radio/radio.json), and wherever two moments of the song match, the needle can hop between them on the beat, so
-// a bonus may last ten seconds or ten minutes. When the bonus is over the music hops to the song's own ending; if no ending is
+// The bonus music: a pile of swing records coming out of an old radio. Every bonus takes the next one, and the pile is shuffled again once all
+// have been heard. The beats of each were measured beforehand (public/audio/radio/radio.json). In the old records, wherever two moments of the
+// song match, the needle can hop between them on the beat, so they never run out. The "straight" ones hardly repeat themselves: they play from
+// one of their strong moments to their real ending, and then the next record goes on. When the bonus is over the music hops to the song's own ending; if no ending is
 // close enough to join cleanly, the needle is dragged off the record instead.
 import { T, load } from './core.js';
 import { pick } from './util.js';
 
-const PROGRAM = { hold: ['sing', 1.14], free: ['mood', 1.04], grand: ['woodside', 1.1] }; // [record, extra speed]; In the Mood was already sped up
+const SONGS = { sing: 1.14, mood: 1.04, countg: 1, etcetera: 1, mark: 1, smitten: 1 }; // the pile, and the extra speed of each; In the Mood was already sped up
+const DRUMMER = 'sing', // the record whose drummer plays on alone at the last place (drums.js)
+  BONUS = ['hold', 'free', 'grand'];
 const RATE = 11025,
   NICE = 0.33,
   FADE = 0.03; // NICE: how rough a join to the ending may be. Lower = more scratches.
-let info = null;
-const wax = {}; // measurements, and the records themselves as Int16
+let info = null,
+  pile = [],
+  next = null; // the record that goes on next. It is fetched while the one before it plays
+const wax = {}, // the records themselves as Int16
+  coming = {};
+const fetchSong = (s) =>
+  (coming[s] ||= load(`/audio/radio/${s}.wav`)
+    .then((r) => {
+      if (!r.ok) throw Error('no ' + s);
+      return r.arrayBuffer();
+    })
+    .then((b) => (wax[s] = new Int16Array(b, 44)))
+    .catch((e) => {
+      delete coming[s];
+      console.warn('Bonus song:', e.message);
+    }));
+function draw(last) {
+  if (!pile.length) {
+    pile = Object.keys(SONGS).filter((s) => info[s]);
+    for (let i = pile.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pile[i], pile[j]] = [pile[j], pile[i]];
+    }
+    if (pile.at(-1) === last) pile.unshift(pile.pop());
+  }
+  next = pile.pop();
+  return fetchSong(next);
+}
 
 export async function loadRadio() {
   if (!info)
@@ -18,8 +47,8 @@ export async function loadRadio() {
       if (!r.ok) throw Error('no radio songs');
       return r.json();
     });
-  for (const [s] of Object.values(PROGRAM))
-    if (!wax[s] && info[s]) wax[s] = new Int16Array(await (await load(`/audio/radio/${s}.wav`)).arrayBuffer(), 44);
+  await (next ? fetchSong(next) : draw());
+  await fetchSong(DRUMMER);
 }
 
 export class Radio {
@@ -48,7 +77,8 @@ export class Radio {
       };
     // small loudspeaker: no deep bass, no sparkle, a nasal middle, a valve amplifier pushed a little too hard, and an uneven motor
     this.out = g(1, out);
-    this.lp2 = f('lowpass', 3600, 0.7, 0, this.out);
+    this.lift = g(1, this.out); // the drummer on his own is a little louder (drums.js)
+    this.lp2 = f('lowpass', 3600, 0.7, 0, this.lift);
     this.lp = f('lowpass', 3600, 0.9, 0, this.lp2);
     this.mid = f('peaking', 1500, 0.9, 6, this.lp);
     const amp = ctx.createWaveShaper(),
@@ -87,13 +117,24 @@ export class Radio {
       this.wow.push([d.gain, s]);
     }
   }
-  // The measurements and the sound of a song, for the drum roll.
-  record(track) {
-    const [s] = PROGRAM[track];
-    return [info[s], wax[s]];
+  // For the drummer on his own: the measurements and the sound of his record, or null while it is still on its way.
+  record() {
+    return info && wax[DRUMMER] ? [info[DRUMMER], wax[DRUMMER]] : null;
+  }
+  speed(s = DRUMMER) {
+    return SONGS[s] * T('radio.speed');
   }
   has(track) {
-    return !!(info && PROGRAM[track] && info[PROGRAM[track][0]] && wax[PROGRAM[track][0]]);
+    return BONUS.includes(track) && Object.keys(wax).length > 0;
+  }
+  // Takes a record from the pile. If that one has not arrived yet, one that has.
+  take(s = wax[next] ? next : pick(Object.keys(wax).filter((w, _, all) => w !== this.played || all.length === 1))) {
+    this.played = s;
+    pile = pile.filter((p) => p !== s);
+    if (next === s) draw(s);
+    else fetchSong(next);
+    for (const b in this.bufs) if (b !== s && b !== DRUMMER) delete this.bufs[b]; // unpacked records are big
+    return s;
   }
   buffer(s) {
     if (!this.bufs[s]) {
@@ -121,14 +162,14 @@ export class Radio {
     set(this.mid.gain, 6 * old);
     for (const [p, s] of this.wow) set(p, s * old);
   }
-  // Puts a record on. A record already playing is scratched off first.
-  start(track, from) {
-    let t = this.ctx.currentTime + 0.05;
+  // Puts a record on, after `wait` seconds. A record already playing is scratched off first. from: the band joins its drummer again at this beat
+  start(track, from, wait = 0) {
+    let t = this.ctx.currentTime + 0.05 + wait;
     if (this.live) t += this.scratch() - 0.1;
     this.tone();
-    const [s, x] = PROGRAM[track],
+    const s = this.take(from === undefined ? undefined : DRUMMER),
       D = info[s],
-      speed = x * T('radio.speed'),
+      speed = this.speed(s),
       old = T('radio.old');
     // the first time a song is heard it starts at the first of its good moments (for Sing Sing Sing that is two bars before the band comes in, not the long drum opening), later at any other
     const fresh = D.starts.filter((b) => b !== this.last[s]),
@@ -191,6 +232,8 @@ export class Radio {
     if (cut && (!me.hop || me.hop[0] >= cut[0])) me.hop = cut;
   }
   wander(me, b) {
+    me.hop = null;
+    if (me.D.straight) return;
     const { J, far, T: B, cuts = [] } = me.D,
       ways = (i) => J[i].filter(([j]) => j < far - 8 && Math.abs(j - i) > 15 && !cuts.some(([a, z]) => j > a - 5 && j < z)),
       near = [],
@@ -256,15 +299,21 @@ export class Radio {
     if (!me) return 0;
     const now = ctx.currentTime + 0.01,
       n = me.srcs.filter((s) => s.t <= now).at(-1) || me.srcs[0],
-      w = wax[me.s],
+      len = this.rip(wax[me.s], (n.at + Math.max(0, now - n.t) * me.speed) * RATE, me.speed);
+    this.drop(me, 0.012);
+    return len;
+  }
+  // The sound of that. w: the record, x: where the needle is on it, speed: how fast it was turning
+  rip(w, x, speed) {
+    const { ctx } = this,
+      now = ctx.currentTime + 0.01,
       sr = ctx.sampleRate,
       len = 0.78,
       b = ctx.createBuffer(1, Math.ceil(len * sr), sr),
       d = b.getChannelData(0);
-    let x = (n.at + Math.max(0, now - n.t) * me.speed) * RATE,
-      h = 0;
+    let h = 0;
     const MOVES = [
-      [0, me.speed],
+      [0, speed],
       [0.05, 0],
       [0.09, -4.2],
       [0.2, -3.2],
@@ -299,7 +348,6 @@ export class Radio {
     s.connect(g);
     g.connect(this.in);
     s.start(now);
-    this.drop(me, 0.012);
     return len;
   }
   drop(me = this.live, fade = 0.3) {
@@ -336,7 +384,7 @@ export class Radio {
       const [i, j] = me.hop;
       this.needle(me, j, Math.max(now + 0.02, this.when(me, i)));
       this.aim(me, j);
-    } else if (!me.hop && now > this.when(me, me.D.T.length - 1)) {
+    } else if (!me.hop && now > this.when(me, me.D.T.length - 1) + (me.D.end - me.D.T.at(-1)) / me.speed) {
       this.drop(me);
       this.start(me.track);
     }

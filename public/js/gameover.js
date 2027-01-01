@@ -19,6 +19,7 @@ export async function runGameOver(S, on) {
   });
   if (!ok()) return;
   S.resetFinale();
+  S.take('boss');
   S.ending = me;
   S.finaleOn = true;
   S.villain.root.visible = false;
@@ -426,8 +427,12 @@ function streak(S, o, s) {
 function shatter(S, h, floor) {
   h.gone = true;
   h.root.updateWorldMatrix(true, true);
-  const hatOrFace = [...h.head.children],
-    parts = [h.step.L, h.step.R, h.step.root, h.armL, h.armR, hatOrFace.at(-1), h.head, h.body];
+  const hatOrFace = [...h.head.children];
+  if (h.hair) {
+    h.printed.visible = false;
+    h.head.add(h.hair());
+  }
+  const parts = [h.step.L, h.step.R, h.step.root, h.armL, h.armR, hatOrFace.at(-1), h.head, h.body];
   for (const o of [h.armL.held, h.armR.held]) if (o?.visible) parts.unshift(o);
   for (const o of parts) {
     S.scene.attach(o);
@@ -778,7 +783,11 @@ export function poseDoom(S, dt) {
     [v.armR, D.r, -1],
     [v.armL, D.l, 1],
   ]) {
-    a.rotation.x = mix(hang(D, s > 0) + 0.06 * Math.sin(t * 1.5 + s), mix(-2.75, D.arm === 'sword' ? -1.25 : -1.1, D.down), k);
+    a.rotation.x = mix(
+      hang(D, s > 0) + 0.06 * Math.sin(t * 1.5 + s),
+      mix(-2.75, D.arm === 'sword' ? -1.25 : v.beast ? -1.42 : -1.1, D.down),
+      k,
+    );
     a.rotation.y = 0;
     a.rotation.z =
       s *

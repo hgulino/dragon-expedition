@@ -2,7 +2,7 @@
 // The suits are sculpted by tools/monster-build.mjs; their printing is drawn here and projected on from the front.
 import { load } from './core.js';
 import { THREE, Kit, plastic } from './models.js';
-import { toCreasedNormals } from '/vendor/addons/utils/BufferGeometryUtils.js';
+import { toCreasedNormals } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { canvas } from './util.js';
 const P = {},
   PX = 320,
@@ -22,9 +22,10 @@ export async function loadMonsters() {
       front = [],
       back = [],
       uv = new Float32Array(e.n * 2),
-      tint = new Float32Array(e.n * 3).fill(1);
-    if (e.so !== undefined)
-      new Uint8Array(b, e.so, e.n).forEach((v, i) => {
+      tint = new Float32Array(e.n * 3).fill(1),
+      inside = e.so === undefined ? null : new Uint8Array(b, e.so, e.n); // the lining of the mouth: no printing there
+    if (inside)
+      inside.forEach((v, i) => {
         const k = 1 - v / 255;
         tint.set([0.1 + 0.9 * k, 0.03 + 0.97 * k, 0.03 + 0.97 * k], i * 3);
       }); // the throat goes dark
@@ -34,7 +35,8 @@ export async function loadMonsters() {
     }
     for (let i = 0; i < e.i; i += 3) {
       const [q, r, s] = ix.subarray(i, i + 3);
-      (m[q * 3 + 2] + m[r * 3 + 2] + m[s * 3 + 2] > 0.15 && p[q * 3 + 2] > -0.05 ? front : back).push(q, r, s);
+      const lining = inside && inside[q] && inside[r] && inside[s];
+      (!lining && m[q * 3 + 2] + m[r * 3 + 2] + m[s * 3 + 2] > 0.15 && p[q * 3 + 2] > -0.05 ? front : back).push(q, r, s);
     }
     P[n] = [front, back].map((L) => {
       const g = new THREE.BufferGeometry();
@@ -93,8 +95,6 @@ const PAINT = {
   tygurah(g) {
     const WH = '#f3e9e2',
       BR = '#3a2413';
-    g.fillStyle = '#4a1a08';
-    g.fillRect(X(-0.3), Y(4.56), 0.6 * PX, 0.3 * PX);
     // chest ruff: a wide white crescent with a ragged brown edge
     const top = (t) => [-1.02 + 2.04 * t, 3.52 + 0.26 * (2 * t - 1) ** 2],
       low = (t) => {
@@ -169,7 +169,7 @@ const PAINT = {
           [s * (0.5 + k), 4.8],
         ];
         for (let i = 0; i <= 12; i++)
-          L.push([s * (0.49 + k) * (1 - i / 12), 4.72 - 0.05 * Math.sin((i / 12) * 1.6) - (i % 2 ? 0.035 : 0) - k]);
+          L.push([s * (0.49 + k) * (1 - i / 12), 4.79 - 0.04 * Math.sin((i / 12) * 1.6) - (i % 2 ? 0.035 : 0) - k]);
         return L;
       };
       g.fillStyle = BR;
@@ -193,9 +193,9 @@ const PAINT = {
       path(
         g,
         [
-          [s * 0.47, 4.7],
-          [s * 0.6, 4.75],
-          [s * 0.565, 4.57],
+          [s * 0.47, 4.77],
+          [s * 0.6, 4.82],
+          [s * 0.565, 4.64],
         ],
         true,
       );
@@ -261,18 +261,11 @@ const PAINT = {
     );
     g.fill();
   },
-  yeti(g) {
-    g.fillStyle = '#77716b';
-    g.beginPath();
-    g.roundRect(X(-0.53), Y(4.62), 1.06 * PX, 0.47 * PX, 40);
-    g.fill();
-  }, // no printing on the real one: this only darkens the inside of the mouth
+  yeti() {}, // no printing on the real one
   junchi(g) {
     const B = '#27408f',
       GO = '#d9b45a',
       WH = '#f6ecea';
-    g.fillStyle = '#4a0705';
-    g.fillRect(X(-0.46), Y(4.52), 0.92 * PX, 0.18 * PX);
     // collar: a blue crescent printed on the front plate
     const mid = (x) => 3.47 + 0.27 * Math.abs(x / 1.05) ** 2.2,
       L = [];
@@ -389,27 +382,67 @@ function mats(id, col) {
   const o = { roughness: 0.24, envMapIntensity: 0.85, vertexColors: true };
   return (made[id] = [new THREE.MeshStandardMaterial({ map, ...o }), new THREE.MeshStandardMaterial({ color: col, ...o })]);
 }
-const HIP = 2.4,
-  SHOULDER = [1.0, 3.6];
-// creature legs 43897: one piece, two studs wide, with bent knees and wedge feet
+// Measured from the instructions of set 7413 (page 6) and a photo of the Yeti on a LEGO baseplate, in studs. The legs are three bricks high,
+// two by two studs at the waist; each foot covers one stud by two and stands two studs from the other, so they fit on the jumper plates.
+// On top go a plate and two bricks with a hole for the arms, and over all that the suit. The whole figure is nearly twice as tall as a minifigure.
+// The suits are sculpted in units of their own: BIG studs each, with the soles LIFT above nothing.
+const BIG = 1.42,
+  LIFT = 0.42,
+  HIP = 3.6,
+  SHOULDER = [1.0, 4.7];
+// creature legs 43897, one piece. Each row: height, then inner and outer side, back and front of one leg
+const LEG = [
+  [3.6, 0, 1, -1, 1],
+  [3.12, 0, 1.04, -1, 1],
+  [2.95, 0.14, 1.1, -0.99, 1],
+  [2.0, 0.44, 1.42, -0.9, 0.94],
+  [1.3, 0.49, 1.5, -0.66, 0.5],
+  [0.92, 0.5, 1.5, -0.98, 0.34],
+  [0.4, 0.5, 1.5, -1, 0.94],
+  [0.08, 0.5, 1.5, -1, 1],
+  [0, 0.53, 1.47, -0.97, 0.97],
+];
 function legs(col) {
   const k = new Kit(),
-    side = [
-      [0.8, 2.5],
-      [0.92, 1.4],
-      [0.45, 0.66],
-      [1.08, 0.24],
-      [1.1, 0.03],
-      [-0.55, 0.03],
-      [-0.5, 0.6],
-      [-0.96, 1.3],
-      [-0.86, 2.5],
-    ];
-  for (const s of [-1, 1]) k.slab(side, 0.72, col, { x: s * 0.57, ry: -Math.PI / 2 });
-  return k.box(1.86, 0.55, 1.6, col, { y: 2.2, z: -0.03 }).build();
+    c = 0.055; // the corners are taken off a little
+  for (const s of [-1, 1]) {
+    const pos = [],
+      ix = [],
+      n = 8;
+    for (const [y, i, o, b, f] of LEG)
+      for (const [x, z] of [
+        [i + c, f],
+        [o - c, f],
+        [o, f - c],
+        [o, b + c],
+        [o - c, b],
+        [i + c, b],
+        [i, b + c],
+        [i, f - c],
+      ])
+        pos.push(s * x, y, z);
+    for (let r = 0; r < LEG.length - 1; r++)
+      for (let j = 0; j < n; j++) {
+        const p = r * n + j,
+          q = r * n + ((j + 1) % n);
+        if (s > 0) ix.push(p, p + n, q, q, p + n, q + n);
+        else ix.push(p, q, p + n, q, q + n, p + n);
+      }
+    for (let j = 1; j < n - 1; j++) {
+      const e = (LEG.length - 1) * n;
+      if (s > 0) ix.push(0, j, j + 1, e, e + j + 1, e + j);
+      else ix.push(0, j + 1, j, e, e + j, e + j + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(ix);
+    k.add(toCreasedNormals(g, 0.35), col);
+  }
+  return k.build();
 }
 // creature arm 43896: a smooth bent tube with a clip hand. The tube is one skin over a curve of four points, shoulder to wrist, so it can bend
 // to wherever the hand is and always runs straight into the wrist. o.bend(points) sets the curve; o.rest are the points of the real part.
+// Like the suit it is made in units of BIG studs.
 const RINGS = 24,
   SIDES = 16,
   V = (...a) => new THREE.Vector3(...a);
@@ -443,7 +476,7 @@ function arm(s, col) {
     for (let i = 0; i <= RINGS; i++) {
       const k = i / RINGS,
         l = 1 - k,
-        r = 0.29 - 0.075 * k ** 1.4;
+        r = 0.285 - 0.085 * k ** 1.3;
       p.set(0, 0, 0);
       [l * l * l, 3 * l * l * k, 3 * l * k * k, k * k * k].forEach((f, j) => p.addScaledVector(B[j], f));
       t.set(0, 0, 0)
@@ -475,27 +508,28 @@ function arm(s, col) {
   };
   const tube = new THREE.Mesh(geo, plastic);
   tube.frustumCulled = false;
-  o.rest = [V(-s * 0.2, 0.05, 0), V(s * 0.6, 0.05, 0), V(s * 1.0, -0.55, 0.1), V(s * 1.08, -1.15, 0.3)];
+  o.rest = [V(-s * 0.2, 0.0, 0), V(s * 0.78, 0.14, 0.0), V(s * 1.02, -0.2, 0.08), V(s * 1.16, -0.82, 0.24)];
   o.bend(o.rest);
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
-  // the clip: a round C, seen from the side; from the back it is a smooth knuckle
+  // the clip: a round C, seen from the side; from the back it is a smooth knuckle. The palm is thick enough for the whole wrist to end inside it:
+  // nothing may come through into the hole, where a bar would go
   const S = new THREE.Shape(),
     gap = 0.62,
-    R = 0.34,
-    r = 0.2,
-    cy = -0.3;
+    R = 0.31,
+    r = 0.165,
+    cy = -0.37;
   S.absarc(0, cy, R, -Math.PI / 2 + gap, 1.5 * Math.PI - gap, false);
   S.absarc(0, cy, r, 1.5 * Math.PI - gap * 1.15, -Math.PI / 2 + gap * 1.15, true);
   S.closePath();
   const clip = new THREE.ExtrudeGeometry(S, {
-    depth: 0.38,
+    depth: 0.34,
     bevelEnabled: true,
-    bevelSize: 0.035,
+    bevelSize: 0.03,
     bevelThickness: 0.035,
     bevelSegments: 3,
     curveSegments: 30,
-  }).translate(0, 0, -0.19);
+  }).translate(0, 0, -0.17);
   const hand = toCreasedNormals(clip, 0.7); // round, not faceted
   // the hand turns on a joint of its own (o.hand): fingers along -y, the hole through it along z
   const fist = new THREE.Group();
@@ -504,13 +538,14 @@ function arm(s, col) {
   fist.add(
     new Kit()
       .add(hand, col)
-      .add(new THREE.CylinderGeometry(0.21, 0.2, 0.2, 20), col, { y: 0.02 })
-      .ball(0.215, col, {})
+      .add(new THREE.CylinderGeometry(0.205, 0.19, 0.17, 24), col, { y: -0.03 }) // the wrist, down to the knuckle: the hole begins at -0.175
+      .ball(0.2, col, { y: 0.07 })
       .build(),
   );
-  o.add(tube, new Kit().ball(0.3, col, { y: 0.02 }).build(), fist);
+  o.add(tube, new Kit().ball(0.272, col, {}).build(), fist);
   o.hand = fist;
   o.position.set(s * SHOULDER[0], SHOULDER[1] - HIP, 0);
+  o.scale.setScalar(BIG);
   return o;
 }
 function monster(id, col, limb = col, extra) {
@@ -521,18 +556,19 @@ function monster(id, col, limb = col, extra) {
   body.position.y = HIP;
   root.add(legs(limb), body);
   const suit = new THREE.Group();
-  suit.position.y = -HIP;
+  suit.position.y = LIFT - HIP;
+  suit.scale.setScalar(BIG);
   P[id].forEach((g, i) => suit.add(new THREE.Mesh(g, M[i])));
   for (const g of P[id + 'Teeth'] || []) suit.add(new THREE.Mesh(g, M[1]));
   suit.children.forEach((m) => {
     m.castShadow = m.receiveShadow = m.userData.keep = true;
   });
-  const k = new Kit().box(1.92, 1.1, 1.4, limb, { y: 0.5 });
+  const k = new Kit().box(1.98, 1.6, 1.98, limb, { y: 0.8 }); // the plate and the two bricks
   extra?.(k);
   const armR = arm(-1, limb),
     armL = arm(1, limb);
   body.add(suit, k.build(), head, armR, armL);
-  head.position.y = 2.4;
+  head.position.y = 4.8 * BIG + LIFT - HIP;
   return { root, body, head, armR, armL, hip: HIP, beast: true };
 }
 const ORANGE = 0xd9691c;
@@ -542,10 +578,11 @@ export const tygurah = () =>
       '43892',
       ORANGE,
       new THREE.Matrix4()
-        .makeTranslation(0, -0.12, -1.22)
+        .makeTranslation(0, 0.06, -1.72)
         .multiply(new THREE.Matrix4().makeRotationZ(Math.PI))
         .multiply(new THREE.Matrix4().makeScale(0.05, 0.05, 0.05)),
     ),
   );
+export const TALL = BIG; // how much bigger everything about them is than a unit of their sculpts
 export const yeti = () => monster('yeti', 0xeef1f3);
 export const junchi = () => monster('junchi', 0xc91a12, 0x222b2d);

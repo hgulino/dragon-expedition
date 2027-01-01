@@ -66,6 +66,19 @@ const ACT = {
       ],
     };
   },
+  // A bonus! Out comes the magnifying glass: one hand down into his pocket, up with it before his eye, and a good look round. He keeps it there.
+  kilroySearch: (t) => {
+    const down = hill(t, 0, 0.14, 0.2, 0.36),
+      up = ease((t - 0.18) / 0.2),
+      look = ease((t - 0.36) / 0.1) * Math.sin(Math.max(0, t - 0.4) * 15);
+    return {
+      w: Math.max(down, up),
+      R: [mix(0.35, -1.2, up), mix(0.1, 0.62, up)],
+      L: [mix(-0.2, 0.1, up), 0.3],
+      b: [0.12 * up, 0.2 * look, 0.04 * look],
+      h: [0.06 * up + 0.2 * down, 0.1 * look],
+    };
+  },
   // ... but once the treasure is found he is the happiest of them all, both arms in the air
   kilroyGlad: (t) => {
     const w = hill(t, 0, 0.16, 0.86, 1),

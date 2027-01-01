@@ -325,7 +325,7 @@ export class Reels {
     this.final = { c: s.col, r: s.row, t0: this.time, heat: 0, turn: 0 };
     return this.center(s.col, s.row);
   }
-  // onHeat(0..1): the last place is spinning and the drum roll is building
+  // onHeat(0..1): the last place is spinning
   async holdSpin(land, onLand, onHeat) {
     const open = this.holdCells.flat().filter((s) => !s.locked),
       filled = 15 - open.length;
@@ -351,7 +351,6 @@ export class Reels {
           null,
           true,
         );
-        lastPlace.cut();
         spinLoop(false);
       } else if (open.length <= 2) {
         s.glow = 1;
@@ -362,6 +361,7 @@ export class Reels {
         s.glow = 0;
         if (this.final) this.final.heat = 0;
         if (!o) return;
+        if (this.final) lastPlace.hit();
         s.locked = true;
         this.kick = T('reel.thump') * 1.6;
         onLand(o, ++n);

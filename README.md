@@ -24,16 +24,14 @@ At a show, a small travel router is the most reliable. Windows' Mobile hotspot a
 the Attendant page and the screens show a "join the Wi-Fi" code next to the play code. Use a guest network: everybody can read that password.
 A phone may warn that this Wi-Fi has no internet; choose to stay connected.
 
-### On your own phone, without a PC or internet
+### On GitHub Pages, without a PC
 
-The whole game also exists as one file, `public/offline.html` (68 MB). It has the reels, all animations, bonuses, places and sounds, but no tickets, high scores or prize.
+The game also runs from this repository: turn on GitHub Pages (Settings > Pages, branch `main`, folder `/`) and open the address it gives you. It has the reels, all
+animations, bonuses, places and sounds, but no tickets, high scores or prize. **SHOW ME** at the top plays any bonus or scene and jumps to any place.
 
-- **Over Wi-Fi:** with `Start.bat` running, open the printed address with `/save.html` on the end on the phone and tap **SAVE TO THIS PHONE**. Then open it from Chrome's Downloads.
-- **By cable or cloud:** copy `public/offline.html` to the phone's Download folder and open it with Chrome.
-
-**SHOW ME** at the top plays any bonus or scene and jumps to any place. The file does not update by itself: after changing the game run
-`runtime\node.exe tools\offline-build.mjs` and save it again. It holds the odds, wheel, prize name, prize picture and tuning of that moment, never the PIN,
-the alert topic or the Wi-Fi password.
+Nothing has to be built: it is always the version that was pushed last. `index.html` is the page and `web/host.js` plays the server. The odds, wheel, prize name and
+tuning come from `web/settings.json`, which `Start.bat` keeps up to date when you save changes. The PIN, the alert topic and the Wi-Fi password never go in there.
+Your own models show up if the folder `builds` is pushed as well.
 
 ## One expedition, one ticket
 
@@ -89,6 +87,36 @@ one, the symbol drops in, and the Hold & Spin or free games start for real. It n
 (when the machine goes idle). Nothing gives it away beforehand. Change or switch off the 12 on the Attendant page; the pause, run, leap and reel move are on `/tune.html`.
 
 At Scorpion Palace the dark grey DUPLO boulder of set 7418 rolls after Pippin, who is chasing Lord Sinister. It only comes out for "Luck has arrived".
+
+## The way into the bonus
+
+In the Jungle, at the Yeti's Hideout and at the Passage of Jun-Chi nobody sees the monster at first: the adventurer stands in front with their own card (Dr. Kilroy, Miss Pippin Reed,
+Johnny Thunder). When a bonus is won there, a film begins. It has two halves:
+
+1. Before the bonus the adventurer takes the gem and the monster wakes up. Its card flips over (`public/js/intro.js`), and the film stops there. The monster now holds on to the reels, and its card counts.
+2. After the bonus, when everything is counted, the film goes on and shows how it ends. Then the adventurer stands in front again, and the map opens.
+
+Everywhere else the villain is in front all the time. For the three monsters in front all the time too, set the first switch under "Chang Wu + guardian" on `/tune.html` to 0.
+
+The films are in cinema format, with black bars and a new camera for every shot, and take 40 to 55 seconds, both halves together. A tap on the button skips the half that is playing. "Stories: the gems" on
+`/tune.html` sets the speed, the shape of the picture and how far it tips over when Tygurah appears.
+
+**Jungle** (`public/js/theft.js`), after the comic of set 7411. Dr. Kilroy follows his map over the bridge, pushes a bush aside, lowers the map and finds himself in front of Tygurah. Only a
+statue! He puts the map in his pocket and takes the amber gem. Then the statue wakes up. The shot with the whole temple is the picture on the box. On the stone at the end of the
+bridge he thinks he is safe, drops his magnifying glass and bends down for it, so Tygurah's claws miss him and his hat knocks the torches. That pulls the frame out, the floorboards tip and fall one after the other, and
+only Tygurah goes down with them. Dr. Kilroy never notices a thing. It is played by your own model from `/scenes.html`, which needs the green 16 x 16 baseplate (part 3865);
+`public/js/moving.js` finds the floorboards, drawer, bushes, flames and gem by their part numbers. LDraw has no print for the arch (4088) or the map tile: they are drawn by `archPrint`
+and `mapPrint` in `public/js/prints.js`. To watch it: "Dr. Kilroy takes the amber gem" on `/tune.html`.
+
+**Yeti's Hideout** (`public/js/hideout.js`), after the comic of set 7412. Pippin photographs the Golden Dingus, and her second flash catches somebody peering out from behind the ice wall, which is a door on the hinge brick
+(3830 and 3831). She pulls out a drawer and takes the green gem, but its string pulls the door wide open, and there is the Yeti. He stamps after her until she trips and blinds him with her flash. This needs a model with the baseplate (3865), the
+ice wall (6083), the knob (30236) and the gem (30153). To watch it: "Pippin takes the green gem".
+
+**Passage of Jun-Chi** (`public/js/passage.js`), after the comic of set 7413. Johnny takes the red gem off its pedestal, something clicks, and the floor turns: it is the 2 x 2 turntable in the middle of the set, and your model really
+turns on it. It spins faster and faster until a torch hits the pillar, and on the other side of the wall stands Jun-Chi. In the second half Johnny pushes him away with the torch, they both go round and round, and Johnny flies out.
+This needs the turntable and the gem of the set. To watch it: "Johnny takes the red gem".
+
+Without such a model the stones simply fall, as in the other places. What the films share (camera, cuts, walking, falling) is in `public/js/play.js`.
 
 ## The villain in Hold & Spin
 
@@ -163,9 +191,10 @@ the jackpot and hand pay screens, the deck and the menu. The first picture, set 
 
 ## Who chases whom
 
-The human villains stand right behind the reels, behind the jackpot signs. The monsters (Tygurah, Yeti, Jun-Chi) stand in front of the signs and hold on to the reels. Now and then
+During a bonus the human villains stand right behind the reels, behind the jackpot signs. The monsters (Tygurah, Yeti, Jun-Chi) stand in front of the signs and hold on to the reels. Now and then
 the villain chases the explorer across the background; in "Luck has arrived" it is the other way round. For a chase a monster lets go, drops behind the reels and
 runs in the distance. Afterwards he climbs up again in the middle: his hands first, then the rest of him. He never comes in from the sides.
+With your models of sets 7411, 7412 and 7413 in their places there is no chase in between there: the monster only comes out for the bonus.
 
 On `/tune.html`: "Villains: height", "Monsters: height", how close each stands, how often he chases (0 = never), how fast, and a "Play: Chase" button. Faces and shirts are drawn in
 `public/js/prints.js`.
@@ -236,12 +265,13 @@ The alert repeats every minute (up to 10 times) until you press **Prize handed o
 | The main screen | `public/js/display.js` starts it and draws each frame. `layout.js` places everything, `hud.js` has the numbers, `words.js` the big words and talk bubbles, `round.js` plays a round, `bonus.js` the bonuses, `journey.js` the trail and finale, `endings.js` Wager Saver and game over, `signs.js` prize, scores and tickets, `pages.js` the menu, `attract.js` the idle show, `preview.js` the previews. What they share is in `shared.js` |
 | Small helpers used everywhere | `public/js/util.js` |
 | Settings, pictures and network of the server | `server/settings.js`, `server/pictures.js`, `server/network.js` |
-| The copy for a phone | `tools/offline-build.mjs` and `tools/offline` |
+| The game on GitHub Pages | `index.html` and `web/host.js`; its settings are written by `server/web.js` |
 | PIN, port, starting studs without the wheel, idle reset | `config.json` (restart afterwards) |
 | Pays and symbol weights | `server/math.js`, then `runtime\node.exe server\simulate.js` to check |
 | Places: names, symbols, card stats, sky, weather | `public/js/regions.js` |
 | Landmarks and scenery | `public/js/scenes.js`; the elephant is `public/js/elephant.js` |
 | Landscape paintings behind the sets | `public/art/bg/<id>.webp`; `photo` in `regions.js` sets width, height and sideways shift |
+| The country around the Passage of Jun-Chi, after the front page of the 7413 instructions | dirt, grass, bamboo and ripples: `public/js/nature.js`. The Great Wall and the mountains go half way round the place, and `tools/passage-backdrop.mjs` paints them and the dirt |
 | What each character does on the reels | `public/js/gestures.js`; how often under Reels (`reel.idleSec`) on `/tune.html` |
 | The celebration | `celebrate` in `public/js/bonus.js`, `PARTY` in `public/js/regions.js`, `PARTY_WHEEL` in `server/math.js` |
 | Letters A K Q J, built from bricks | `public/js/letters.js`; colours in `regions.js` |
@@ -253,6 +283,7 @@ The alert repeats every minute (up to 10 times) until you press **Prize handed o
 | Your own LEGO builds | `/scenes.html`; code in `public/js/editor.js`, `public/js/bake.js`, `server/ldraw.js` |
 | LEGO flames, 12 poses a second | `public/js/flame.js` |
 | Game over: the villain with his revolver, scimitar, fists or (Chang Wu) his two guards, the running explorers, Lord Sinister's golf clap and his hook | `public/js/gameover.js` |
+| The films: Dr. Kilroy and the amber gem (Jungle), Pippin and the green gem (Yeti's Hideout), Johnny and the red gem (Passage of Jun-Chi) | `public/js/theft.js`, `public/js/hideout.js`, `public/js/passage.js`; what they share in `public/js/play.js`; the moving pieces of your models in `public/js/moving.js`; stars in `public/js/stars.js` |
 | Finale: inside the temple | `public/js/finale.js` |
 | Villain cards | `public/js/cards.js` (drawing), `public/js/regions.js` (names and numbers) |
 | Real LEGO part shapes | `public/art/ldraw.*`, made by `tools/ldraw-build.mjs` (below) |
@@ -281,12 +312,15 @@ Talk bubbles: CCMeanwhile Regular 1.10, and Bold Italic for what is written betw
 
 Landscape backdrops: painted for this game in the style of the 2002 box art, no photographs.
 
-QR codes: qrcode-generator by Kazuhiko Arase, MIT License.
+QR codes: qrcode-generator by Kazuhiko Arase, MIT License. 3D: three.js r188, MIT License, in `public/vendor`.
 
 ## Your own music
 
-During bonuses three swing records play through an old radio: Sing, Sing, Sing (Hold & Spin), In the Mood (Free Games) and Jumpin' at the Woodside
-(Grand, finale and hand pay). A song hops between matching beats, so it lasts exactly as long as the bonus. Long drum breaks are cut down to a short fill: `cuts` in `public/audio/radio/radio.json` lists them by beat, and the first of `starts` is where a song begins. When only one place is empty in Hold & Spin, the band breaks off and its drummer plays a roll that builds with every spin (`public/js/drums.js`; `drums` in `radio.json` holds the loop and the strokes; length and loudness under Hold & Spin on `/tune.html`). At the end it jumps to its own
+In the background, `music-base-jungle.mp3` (In the Jungle) plays from the opening until the expedition leaves the jungle, and `music-base.mp3` in every other place.
+
+During bonuses a pile of six swing records plays through an old radio: Sing, Sing, Sing, In the Mood, Count G, Etcetera Etcetera, Mark the Strong and Smitten. Every
+bonus takes the next record, and the pile is shuffled again once all have been heard. The first two hop between matching beats, so they last as long as the bonus. The
+others (`straight` in `radio.json`) start at one of their strong moments and play to their real ending; then the next record goes on. The pile is `SONGS` in `public/js/radio.js`. Long drum breaks are cut down to a short fill: `cuts` in `public/audio/radio/radio.json` lists them by beat, and the first of `starts` is where a song begins. When only one place is empty in Hold & Spin, the band stops and the drummer of Sing, Sing, Sing plays on alone, a little louder; a spin that lands nothing scratches him off the record (`public/js/drums.js`; `drums` in `radio.json` holds the loop; length and loudness under Hold & Spin on `/tune.html`). At the end it jumps to its own
 ending; if that would not join cleanly, the needle is scratched off the record. Speed, loudness, age and static are under **Bonus radio** on `/tune.html`.
 
 Effects are recordings from your "Miscellaneous - Sound Effects" folder, copied to `public/audio/fx`. To pick another one, copy it there and put its name in `public/js/sounds.js`.
@@ -319,7 +353,7 @@ Villain and animal recordings, picked at random. They are evened out in loudness
 Only use recordings you have the right to play in public.
 
 Music (loops): `music-base`, `music-hold`, `music-free`, `music-grand`. For one place only, add its id: `music-base-yeti`. Set how loud your
-files are with "Your own music file" on `/tune.html`.
+files are with "Your own music file" on `/tune.html`, and the jungle's beside the others with "Opening music in the jungle".
 (ids: jungle, palace, yeti, everest, junchi, fortress)
 
 Every place has its own wind and wildlife Nothing with a melody plays as wildlife, so it never clashes with the background music. The bonus song keeps playing through the bonus total until the map unfolds. All of it is listed in `public/js/places.js`. Loudness is under **Sound** on the tuning page.

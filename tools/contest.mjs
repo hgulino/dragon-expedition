@@ -2,7 +2,7 @@
 //   runtime\node.exe tools\contest.mjs [expeditions per player type]
 // Run it after changing the pays or the odds. Bets are not limited, so big bets early on win many days.
 import { playRound, isWin, setRng, LINES, MULTS, DENOMS } from '../server/math.js';
-import { REGIONS } from '../public/js/regions.js';
+import { REGIONS, numbers } from '../public/js/regions.js';
 import { DEFAULTS as D } from '../server/defaults.js';
 setRng(Math.random);
 const N = Number(process.argv[2] || 1500),
@@ -35,7 +35,7 @@ function expedition(who) {
   const list = who === 'top bet with 10 lines' ? BETS.filter((b) => b.lines === 10) : BETS;
   for (;;) {
     const gear = (i) => REGIONS.slice(0, stop).filter((R) => R.loot.adds === i).length,
-      f = (i) => (power[i] ? REGIONS[stop].card.stats[i] : 0) + gear(i),
+      f = (i) => (power[i] ? numbers(stop)[i] : 0) + gear(i),
       want = PLAYERS[who]({ studs, stop, n, dry: dry.length, speed: f(1) }),
       can = list;
     let bet = can.filter((b) => b.total <= Math.max(want, can[0].total)).at(-1);
@@ -54,6 +54,7 @@ function expedition(who) {
       grandLeft: 0,
       luck: f(0),
       strength: f(2),
+      inside: REGIONS[stop].hero ? { speed: numbers(stop, true)[1] + gear(1), strength: numbers(stop, true)[2] + gear(2) } : undefined,
       lucky: D.luckAfter > 0 && dry.filter((b) => b >= bet.total).length + 1 >= Math.max(3, D.luckAfter - f(1)),
     });
     n++;

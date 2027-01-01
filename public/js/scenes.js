@@ -1,8 +1,9 @@
-// The six locations, one landmark each, taken from the set box art. A landmark doubles as that region's BONUS symbol.
+// The six locations, one landmark each, taken from the set box art.
 import { THREE, Kit, C, plastic } from './models.js';
 import { skullParts, flameParts, scimitarParts, balloonKit, biplaneKit, propKit } from './cast.js';
 import { elephant } from './elephant.js';
 import { buildFlight } from './flight.js';
+import { buildNature } from './nature.js';
 import { rng, canvas } from './util.js';
 const NAVY = 0x1c2f78,
   TERRA = 0xb4501e,
@@ -493,7 +494,6 @@ const GROUND = {
   palace: ['#5c5a2c', '#2c3f16', '#8fa04a'],
   yeti: ['#dde8f2', '#a9bfd4', '#ffffff'],
   everest: ['#b9c8e6', '#7f94c0', '#eef4ff'],
-  junchi: ['#5f6a30', '#364016', '#a8a45a'],
   fortress: ['#4a2c22', '#231009', '#8a4a2c'],
 };
 function groundMap([base, dark, light], seed) {
@@ -544,7 +544,7 @@ export function buildScene(R, hide = []) {
     all = new Kit(),
     to = (what) => (hide.includes(what) ? new Kit() : all), // a kit of its own is never shown
     k = to('props'),
-    out = { group: g, flames: [], lanterns: [], movers: [], hide, fires: to('fires') };
+    out = { group: g, lanterns: [], movers: [], hide };
   const lm = new Kit();
   if (!hide.includes('landmark')) LANDMARK[id](lm);
   const L = lm.build();
@@ -566,7 +566,6 @@ export function buildScene(R, hide = []) {
       }
       palm(k, s * 6, 0.4, 1, 0.8);
       palm(k, s * 8.4, 0.3, 2.6, 0.9);
-      torch(out, s * 5, 1.4);
     });
   }
   if (id === 'palace') {
@@ -605,7 +604,6 @@ export function buildScene(R, hide = []) {
           seg: 6,
         });
     }
-    side((s) => torch(out, s * 5, 1.6));
   }
   if (R.ice) {
     side((s) => {
@@ -627,7 +625,6 @@ export function buildScene(R, hide = []) {
             seg: 9,
           });
       }
-      if (id === 'everest') torch(out, s * 4.9, 1.6);
     });
   }
   if (id === 'yeti') {
@@ -659,29 +656,6 @@ export function buildScene(R, hide = []) {
     });
   }
   if (id === 'junchi') {
-    side((s) => {
-      for (let i = 0; i < 13; i++) {
-        const x = s * (7.4 + r() * 5),
-          z = -6 + r() * 7,
-          h = 5 + r() * 5,
-          lean = (r() - 0.5) * 0.14;
-        k.cyl(0.13, 0.15, h, i % 3 ? 0xc9a440 : 0x9aa83a, { x, y: h / 2, z, rz: lean, seg: 8 });
-        for (let j = 1; j < h; j += 1.1) k.cyl(0.17, 0.17, 0.1, 0x7a6420, { x: x - lean * (j - h / 2), y: j, z, seg: 8 });
-        for (let j = 0; j < 4; j++)
-          k.slab(
-            [
-              [0, 0],
-              [0.7, 0.14],
-              [1.4, -0.1],
-              [0.7, -0.1],
-            ],
-            0.05,
-            0x5f8a2c,
-            { x: x - (lean * h) / 2, y: h - j * 0.7, z, ry: j * 1.7 + i },
-          );
-      }
-      torch(out, s * 5, 1.6);
-    });
     lanterns(g, out, [
       [-4.2, 7.4, -4.4],
       [4.2, 7.4, -4.4],
@@ -691,7 +665,6 @@ export function buildScene(R, hide = []) {
   }
   if (id === 'fortress') {
     side((s) => {
-      torch(out, s * 4.9, 1.8);
       for (const z of [-3, 0.4])
         k.cyl(0.3, 0.3, 4, C.red, { x: s * 7.4, y: 2, z })
           .box(1, 0.3, 1, C.gold, { x: s * 7.4, y: 4.1, z, gold: true })
@@ -720,17 +693,23 @@ export function buildScene(R, hide = []) {
   });
   g.add(sceneMesh);
   // a LEGO baseplate standing on real-looking ground
-  const tex = groundMap(GROUND[id], 7 + id.length),
-    far = new THREE.Mesh(
+  if (id === 'junchi') {
+    out.nature = buildNature(hide.includes('nature'));
+    g.add(out.nature.group);
+    out.ground = out.nature.ground;
+  } else {
+    const far = (out.ground = new THREE.Mesh(
       new THREE.PlaneGeometry(200, 60),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 1, envMapIntensity: 0.25 }),
-    );
-  far.rotation.x = -Math.PI / 2;
-  far.position.y = -0.34;
-  far.receiveShadow = true;
-  g.add(far);
+      new THREE.MeshStandardMaterial({ map: groundMap(GROUND[id], 7 + id.length), roughness: 1, envMapIntensity: 0.25 }),
+    ));
+    far.rotation.x = -Math.PI / 2;
+    far.position.y = -0.34;
+    far.receiveShadow = true;
+    g.add(far);
+  }
   for (const m of hide.includes('movers') ? out.movers.splice(0) : []) m.o.removeFromParent();
   if (hide.includes('plate')) return out;
+  out.nature?.clear((x, z, room) => Math.abs(x) < 18 + room && z > -12 - room && z < 8 + room); // nothing grows through the baseplate
   const mat = new THREE.MeshStandardMaterial({ color: R.floor, roughness: 0.5, envMapIntensity: 0.5 }),
     f = new THREE.Mesh(new THREE.BoxGeometry(36, 0.32, 20), mat);
   f.position.set(0, -0.16, -2);
@@ -747,11 +726,6 @@ export function buildScene(R, hide = []) {
     }
   g.add(st);
   return out;
-}
-function torch(out, x, z) {
-  if (out.hide.includes('fires')) return;
-  out.fires.cyl(0.35, 0.6, 1.5, C.black, { x, y: 0.75, z }).cyl(0.95, 0.5, 0.5, C.gold, { x, y: 1.7, z, gold: true });
-  out.flames.push([x, 1.85, z]);
 }
 function lanterns(g, out, list) {
   if (out.hide.includes('lanterns')) return;

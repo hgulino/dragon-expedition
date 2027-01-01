@@ -1,0 +1,103 @@
+{
+  "hide": {
+    "jungle": [
+      "landmark",
+      "props",
+      "fires",
+      "pedestal",
+      "plate"
+    ],
+    "palace": [
+      "props",
+      "fires",
+      "lanterns",
+      "pedestal",
+      "plate"
+    ],
+    "yeti": [
+      "landmark",
+      "props",
+      "fires",
+      "movers",
+      "lanterns",
+      "pedestal",
+      "plate"
+    ],
+    "everest": [
+      "landmark",
+      "props",
+      "fires",
+      "movers",
+      "lanterns",
+      "pedestal",
+      "plate"
+    ],
+    "junchi": [
+      "landmark",
+      "props",
+      "fires",
+      "movers",
+      "lanterns",
+      "pedestal",
+      "plate"
+    ],
+    "fortress": [
+      "lanterns",
+      "plate"
+    ]
+  },
+  "items": [
+    {
+      "id": "03db9571",
+      "name": "7411 Tygurah's Roar",
+      "place": "jungle",
+      "x": 6.6,
+      "y": -0.3,
+      "z": -6.8,
+      "turn": 36,
+      "size": 0.6,
+      "parts": 81,
+      "faces": 22177,
+      "v": 1798795511866
+    },
+    {
+      "id": "29732ff5",
+      "name": "7412 Yeti's Hideout",
+      "place": "yeti",
+      "x": 9.4,
+      "y": -0.3,
+      "z": -8.2,
+      "turn": -23,
+      "size": 0.748,
+      "parts": 93,
+      "faces": 11351,
+      "v": 1798795614473
+    },
+    {
+      "id": "3fe00bb2",
+      "name": "7413 Passage of Jun-Chi",
+      "place": "junchi",
+      "x": 5.1,
+      "y": 0,
+      "z": -9.7,
+      "turn": -26,
+      "size": 0.811,
+      "parts": 86,
+      "faces": 12759,
+      "v": 1798800031152
+    },
+    {
+      "id": "a06f2d4d",
+      "name": "7417 Temple of Mount Everest",
+      "place": "everest",
+      "x": 12,
+      "y": 0,
+      "z": -16.2,
+      "turn": 41,
+      "size": 0.66,
+      "parts": 188,
+      "faces": 37321,
+      "v": 1798804664476
+    }
+  ]
+}

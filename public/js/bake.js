@@ -1,26 +1,30 @@
 // Gets a LEGO model ready for the game, in the browser of the scene editor. The camera of the game hardly moves, so most of a model is never
 // seen: the insides of bricks, the backs, the studs under other bricks. Those faces are left out. For the rest it works out once how much light
 // reaches every corner, and keeps that in the colours. What is left is still a real 3D model, but as light as a picture.
-import * as THREE from '/vendor/three.module.js';
+import * as THREE from '../vendor/three.module.js';
 
 const LDU = 1 / 2000; // the numbers in the file are hundredths of an LDraw unit; 20 units are one stud
 const breathe = () => new Promise((r) => setTimeout(r));
 
 // Every face of a model, put together from its parts. The middle of the floor under it becomes its origin.
+// part[f]: which line of the parts list a face belongs to. at(x, y, z): where a point of the LDraw file is now.
 export function expand(buf) {
   const size = new Uint32Array(buf, 0, 1)[0],
     { parts, list } = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, size))),
     base = 4 + size,
     kind = (c) => (c.a < 250 ? 2 : c.m ? 1 : 0),
     jobs = [[], [], []];
-  for (const q of list) for (const e of parts[q.p].pieces) jobs[kind(e.c || q.c)].push([q.m, e, e.c || q.c]);
+  list.forEach((q, i) => {
+    for (const e of parts[q.p].pieces) jobs[kind(e.c || q.c)].push([q.m, e, e.c || q.c, i]);
+  });
   const count = jobs.map((l) => l.reduce((n, [, e]) => n + e.i / 3, 0)),
     faces = count[0] + count[1] + count[2],
     pos = new Float32Array(faces * 9),
     nor = new Int8Array(faces * 9),
-    col = new Uint8Array(faces * 4);
+    col = new Uint8Array(faces * 4),
+    part = new Uint16Array(faces);
   let f = 0;
-  for (const [m, e, c] of jobs.flat()) {
+  for (const [m, e, c, n] of jobs.flat()) {
     const P = new Int32Array(buf, base + e.po, e.n * 3),
       N = new Int8Array(buf, base + e.no, e.n * 3),
       I = new Uint32Array(buf, base + e.io, e.i),
@@ -41,6 +45,7 @@ export function expand(buf) {
       col[f * 4 + 1] = (c.c >> 8) & 255;
       col[f * 4 + 2] = c.c & 255;
       col[f * 4 + 3] = c.a;
+      part[f] = n;
     }
   }
   const lo = [1e9, 1e9, 1e9],
@@ -53,7 +58,35 @@ export function expand(buf) {
   }
   const mid = [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2];
   for (let i = 0; i < pos.length; i++) pos[i] -= mid[i % 3];
-  return { faces, count, pos, nor, col, size: [0, 1, 2].map((r) => hi[r] - lo[r]) };
+  return {
+    faces,
+    count,
+    pos,
+    nor,
+    col,
+    part,
+    list,
+    size: [0, 1, 2].map((r) => hi[r] - lo[r]),
+    at: (x, y, z) => new THREE.Vector3(x / 20 - mid[0], -y / 20 - mid[1], -z / 20 - mid[2]),
+  };
+}
+// Cuts a big face up, so that shade can fall on a part of it. The edge decides, not the face, so faces next to each other are cut at the same
+// points. Corners are [x, y, z, normal x, y, z]; put(a, b, c) gets the pieces.
+const LONG = 1.6 * 1.6,
+  d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2,
+  half = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+export function cutUp(put, a, b, c, depth = 0) {
+  const l = [d2(a, b) > LONG, d2(b, c) > LONG, d2(c, a) > LONG],
+    n = l[0] + l[1] + l[2];
+  if (!n || depth > 7) return put(a, b, c);
+  if (n === 1 || n === 2) while (!(l[0] && (n === 1 || l[1]))) [a, b, c, l[0], l[1], l[2]] = [b, c, a, l[1], l[2], l[0]];
+  const ab = half(a, b),
+    go = (x, y, z) => cutUp(put, x, y, z, depth + 1);
+  if (n === 1) return (go(a, ab, c), go(ab, b, c));
+  const bc = half(b, c);
+  if (n === 2) return (go(a, ab, c), go(ab, bc, c), go(ab, b, bc));
+  const ca = half(c, a);
+  (go(a, ab, ca), go(ab, b, bc), go(ca, bc, c), go(ab, bc, ca));
 }
 
 const linear = Float32Array.from({ length: 256 }, (_, i) => new THREE.Color().setRGB(i / 255, 0, 0, THREE.SRGBColorSpace).r);
@@ -169,32 +202,10 @@ export async function bake(E, at, say = () => {}) {
     await breathe();
   }
 
-  // 2. Keep those. A big face is cut up, so that shade can fall on a part of it.
+  // 2. Keep those.
   let P = [],
     F = [],
     kept = [0, 0, 0];
-  const LONG = 1.6 * 1.6,
-    d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2,
-    half = (a, b) => a.map((v, i) => (v + b[i]) / 2);
-  const cut = (f, kind, a, b, c, depth) => {
-    // the edge decides, not the face, so faces next to each other are cut at the same points
-    const l = [d2(a, b) > LONG, d2(b, c) > LONG, d2(c, a) > LONG],
-      n = l[0] + l[1] + l[2];
-    if (!n || depth > 7) {
-      P.push(...a, ...b, ...c);
-      F.push(f);
-      kept[kind]++;
-      return;
-    }
-    if (n === 1 || n === 2) while (!(l[0] && (n === 1 || l[1]))) [a, b, c, l[0], l[1], l[2]] = [b, c, a, l[1], l[2], l[0]];
-    const ab = half(a, b),
-      go = (x, y, z) => cut(f, kind, x, y, z, depth + 1);
-    if (n === 1) return (go(a, ab, c), go(ab, b, c));
-    const bc = half(b, c);
-    if (n === 2) return (go(a, ab, c), go(ab, bc, c), go(ab, b, bc));
-    const ca = half(c, a);
-    (go(a, ab, ca), go(ab, b, bc), go(ca, bc, c), go(ab, bc, ca));
-  };
   const all = solid + E.count[2],
     back = new Uint8Array(all);
   for (let f = 0; f < all; f++) {
@@ -206,7 +217,14 @@ export async function bake(E, at, say = () => {}) {
       [q[1], q[2]] = [q[2], q[1]];
       for (const v of q) for (const k of [3, 4, 5]) v[k] *= -1;
     }
-    cut(f, f < E.count[0] ? 0 : f < solid ? 1 : 2, ...q, 0);
+    cutUp(
+      (...three) => {
+        P.push(...three.flat());
+        F.push(f);
+        kept[f < E.count[0] ? 0 : f < solid ? 1 : 2]++;
+      },
+      ...q,
+    );
   }
   const corners = P.length / 6;
   P = Float32Array.from(P);

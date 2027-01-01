@@ -1,5 +1,5 @@
 // The LEGO flame piece (LDraw part 6126a). Fire is animated like stop motion: a new pose twelve times a second, never stretched.
-import * as THREE from '/vendor/three.module.js';
+import * as THREE from '../vendor/three.module.js';
 import { part } from './ldraw.js';
 export const FRAME12 = (t) => Math.floor(t * 12);
 let mat = null;

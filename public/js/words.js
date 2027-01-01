@@ -37,8 +37,31 @@ export const bubble = (text, X, Y, ms) => {
   const w = e.offsetWidth,
     x = Math.max(w / 2 + 6, Math.min(game.L.W - w / 2 - 6, X));
   e.style.left = x + 'px';
-  e.style.top = Math.max(e.offsetHeight + game.L.u * 3, Y) + 'px';
+  e.style.top = Math.max(e.offsetHeight + (game.film ? game.film.top - game.L.u * 2 : game.L.u * 3), Y) + 'px';
   e.style.setProperty('--tail', Math.max(16, Math.min(84, 50 + ((X - x) / w) * 100)) + '%');
+  setTimeout(() => e.classList.add('out'), ms - 180);
+  setTimeout(() => e.remove(), ms);
+};
+// What somebody is thinking of: a picture in the same balloon, with little bubbles down to his head
+export const thought = (pic, X, Y, ms) => {
+  for (const o of document.querySelectorAll('.bubble')) o.remove();
+  const e = document.createElement('div'),
+    p = document.createElement('span'),
+    c = document.createElement('canvas'),
+    u = game.L.u;
+  e.className = 'bubble think';
+  c.width = pic.width;
+  c.height = pic.height;
+  c.getContext('2d').drawImage(pic, 0, 0);
+  c.style.width = u * 15 + 'px';
+  p.append(c);
+  e.append(p);
+  e.style.fontSize = u * 2.5 + 'px';
+  document.body.append(e);
+  const w = e.offsetWidth,
+    x = Math.max(w / 2 + 6, Math.min(game.L.W - w / 2 - 6, X));
+  e.style.left = x + 'px';
+  e.style.top = Math.max(e.offsetHeight + (game.film ? game.film.top - u * 2 : u * 3), Y) + 'px';
   setTimeout(() => e.classList.add('out'), ms - 180);
   setTimeout(() => e.remove(), ms);
 };

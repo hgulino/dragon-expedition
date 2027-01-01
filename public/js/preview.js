@@ -8,9 +8,15 @@ import { treasureWheel } from './round.js';
 import { tkOn } from './signs.js';
 import { land, celebrate, bigWin, luck, poundReels, tossChests, oneLeft, lightsUp, drumRoll, burn } from './bonus.js';
 import { gameOver, outOfStuds, showSaver, riskItAll } from './endings.js';
-import { travel, guardianCard, enterRegion, award, finale, cover } from './journey.js';
+import { travel, guardianCard, enterRegion, award, finale, cover, finishStory } from './journey.js';
 import { drawTrail } from './layout.js';
 import { setWin, say, kick, countUp, winPos, refresh } from './hud.js';
+
+const STORY = {
+  theft: { at: 0, needs: 'NEEDS SET 7411 IN THE JUNGLE (SCENE EDITOR)' },
+  hideout: { at: 2, needs: "NEEDS SET 7412 AT THE YETI'S HIDEOUT (SCENE EDITOR)" },
+  passage: { at: 4, needs: 'NEEDS SET 7413 AT THE PASSAGE OF JUN-CHI (SCENE EDITOR)' },
+};
 
 // ---------- previews from the tuning page ----------
 let latest = 0;
@@ -139,6 +145,25 @@ export async function preview(what) {
       await wait(6000);
       await enterRegion(back, game.held);
     }
+    // the story of a place as it is told around a bonus: one half, a look at the monster behind the reels, and the other half
+    const there = STORY[what];
+    if (there) {
+      const back = game.region;
+      if (back !== there.at) await enterRegion(there.at, game.held);
+      for (let i = 0; i < 60 && !game.stage.play; i++) await wait(50);
+      if (!game.stage.play) say(there.needs);
+      else {
+        game.stage.play.reset();
+        await cover(async () => game.stage.acts.lurk());
+        game.stage.acts.host();
+        await Promise.race([game.stage.acts.up, wait(5000)]);
+        await wait(3000);
+        await finishStory();
+        await wait(3000);
+        if (back === there.at) await enterRegion(there.at, game.held);
+      }
+      if (back !== there.at) await enterRegion(back, game.held);
+    }
     if (what === 'sounds') {
       await roll((n) => say('SOUND: ' + n.toUpperCase()));
     }
@@ -231,7 +256,7 @@ export async function preview(what) {
           },
           drumRoll,
         );
-        if (!list.length) lastPlace.rest();
+        if (!list.length) lastPlace.miss(true);
         await wait(700);
       }
       lightsUp(true);

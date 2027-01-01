@@ -327,19 +327,21 @@ function nearMiss(bet, odds, ctx) {
  * opts: { odds:{holdOneIn, freeOneIn, grandOneIn}, major, grandLeft, force, luck, speed, strength, lucky }
  * lucky: a villain is due. If this spin turns out a loser, it is dealt again as "Luck has arrived". That bonus never holds the Grand.
  * luck, speed, strength: the card factors in play. None of them touches the odds of the Grand.
+ * inside: { speed, strength } for the bonus itself, where a monster's card takes over from the adventurer's; without it they stay the same.
  * force (attendant demo only): 'hold' | 'free' | 'grand' | 'big' | 'luck' | undefined
  */
 export function playRound(bet, opts) {
-  const { odds, force } = opts;
+  const { odds, force, inside = opts } = opts,
+    boost = 1 + STRENGTH_EACH * (opts.strength || 0);
   const ctx = {
     major: opts.major,
     majorUsed: false,
     grandUsed: false,
     grandLeft: force === 'luck' ? 0 : opts.grandLeft,
     force,
-    boost: 1 + STRENGTH_EACH * (opts.strength || 0),
-    extra: Math.floor((opts.speed || 0) / SPEED_PER),
-    strike: Math.floor((opts.strength || 0) / STRENGTH_PER),
+    boost: 1 + STRENGTH_EACH * (inside.strength || 0),
+    extra: Math.floor((inside.speed || 0) / SPEED_PER),
+    strike: Math.floor((inside.strength || 0) / STRENGTH_PER),
     pGrand: Math.min(1, (0.9 * odds.holdOneIn) / odds.grandOneIn),
   };
   let saved = false,
@@ -387,7 +389,7 @@ export function playRound(bet, opts) {
     if (saved && !evaluate(grid, bet).win) saved = false; // a chest landed on it
   }
 
-  const base = { grid, ...evaluate(grid, bet, ctx.boost) };
+  const base = { grid, ...evaluate(grid, bet, boost) };
   base.extra = base.win - evaluate(grid, bet).win;
   if (kind === 'hold') base.hold = holdAndSpin(grid, bet, ctx);
   const free = kind === 'free' ? freeGames(bet, ctx) : null;

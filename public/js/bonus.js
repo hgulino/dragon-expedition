@@ -149,7 +149,8 @@ export async function luck(l, early = false) {
     );
     game.words = 0;
     game.stage.stopChase();
-    if (!guards()) game.stage.duck(true);
+    const off = !guards() || game.stage.heroUp; // the one who stands in front is one of the two who run
+    if (off) game.stage.duck(true);
     // whoever is being chased screams: the villain, and at Scorpion Palace Pippin as well, with the boulder behind her
     if (!cry('roar')) sfx('panic', guards() ? 'strawGuard' : R.skins.emperor, 0.8, -0.6);
     if (R.boulder)
@@ -173,13 +174,13 @@ export async function luck(l, early = false) {
     await knock;
     strip.glow = 0;
     skip.off();
-    if (!guards()) game.stage.duck(false);
+    if (off) game.stage.duck(false);
     land(sym, l.col, 0, hold ? 6 : 3);
     sfx('big');
     fx.bang();
     fx.burst(x, y, 40);
     reels.hl = lit();
-    say(hold ? '6 TREASURE CHESTS! HOLD & SPIN!' : '3 BONUS SYMBOLS! FREE GAMES!');
+    say(hold ? '6 TREASURE CHESTS! HOLD & SPIN!' : '3 BONUS GEMS! FREE GAMES!');
     bn.children[2].textContent = '';
     await banner(hold ? '6 CHESTS!' : 'BONUS!', '', hold ? 'Hold & Spin is yours!' : 'Free games are yours!');
     await wait(T('luck.holdMs'), true);
@@ -204,7 +205,7 @@ export async function holdFeature(h, resume, lucky = false) {
   // the villain roars, and the triggering chests light up one by one
   game.stage.setMood('hold');
   game.stage.pushIn();
-  game.stage.gesture(true);
+  await wonder();
   await wait(700);
   sfx('fire');
   for (const o of h.start) {
@@ -279,7 +280,7 @@ export async function holdFeature(h, resume, lucky = false) {
       },
       drumRoll,
     );
-    if (reels.final && filled < 15 && left) lastPlace.rest();
+    if (reels.final && filled < 15) lastPlace.miss(left > 0);
     if (s.land.length > 1 && filled < 15) {
       const [x, y] = reels.center(2, 1);
       say1(s.land.length > 2 ? 'Treasure Rush!' : 'Double Treasure!', x, y, 8, -7, 1100, 'ad');
@@ -385,7 +386,7 @@ export function burn(n = 1, quiet = false) {
   game.stage.set.pull(n);
   if (!quiet) sfx('burner', n);
 }
-// One place left: the music breaks off, the lights go down, and only the drummer plays on.
+// One place left: the lights go down, the band stops and only the drummer plays on.
 export const drumRoll = (t) => {
   fx.quake = Math.max(fx.quake, 0.75 * t * t);
 };
@@ -578,18 +579,24 @@ async function grandCelebration() {
   await hideBanner();
 }
 
+// Whoever stands there is glad; Dr. Kilroy needs a moment longer to get his glass out and have a look
+function wonder() {
+  if (game.stage.search()) return wait(650);
+  game.stage.gesture(true);
+}
+
 export async function freeGames(f) {
   const more = f.extra || 0;
   skip.off();
   duck(0.1, 2500);
   sfx('gong');
-  game.stage.gesture(true);
   game.stage.setMood('free');
   reels.hl = {
     cells: new Set([1, 2, 3].flatMap((c) => [0, 1, 2].filter((r) => game.playing.base.grid[c][r].s === 'gate').map((r) => c + ',' + r))),
     lines: [],
     t0: reels.time,
   };
+  await wonder();
   await wait(1400);
   await cover(async () => {
     reels.hl = null;

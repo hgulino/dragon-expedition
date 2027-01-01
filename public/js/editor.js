@@ -1,6 +1,6 @@
 // The scene editor (/scenes.html): puts LEGO models from Studio or any LDraw program into the places of the game.
 import { THREE } from './models.js';
-import { OrbitControls } from '/vendor/addons/controls/OrbitControls.js';
+import { OrbitControls } from '../vendor/addons/controls/OrbitControls.js';
 import { $, comma } from './core.js';
 import { signIn } from './login.js';
 import { REGIONS, HIDE } from './regions.js';
@@ -101,10 +101,21 @@ const put = (i, box) => {
   m.box = box;
   box.userData.item = i;
   stand(box, i);
-  if (i.place === REGIONS[place].id) stage.set.group.add(box);
   models.set(i.id, m);
+  if (i.place === REGIONS[place].id) {
+    stage.set.group.add(box);
+    settle();
+  }
   return m;
 };
+// What grows in a place makes room for the models, as it does in the game
+const settle = () =>
+  stage.set.nature?.settle(
+    here()
+      .map((i) => models.get(i.id)?.box)
+      .filter((o) => o?.parent),
+    stage.set.hide.includes('plate'),
+  );
 // All of a model, not only what the game's camera sees: needed as soon as it is moved, or looked at from another side.
 async function whole(i) {
   const m = models.get(i.id) || {};
@@ -153,6 +164,7 @@ function rebuild() {
   for (const m of models.values()) m.box?.removeFromParent();
   stage.dress(list.hide[REGIONS[place].id] || []);
   for (const i of here()) if (models.get(i.id)?.box) stage.set.group.add(models.get(i.id).box);
+  settle();
 }
 function panel() {
   const items = here();
@@ -193,6 +205,7 @@ function panel() {
       models.delete(chosen.id);
       list.items = list.items.filter((i) => i !== chosen);
       chosen = null;
+      settle();
       change();
       panel();
     }),
@@ -214,6 +227,7 @@ function move(o) {
   if (!m) return;
   m.stale = true;
   stand(m.box, chosen);
+  settle();
   change();
 }
 async function add(file) {

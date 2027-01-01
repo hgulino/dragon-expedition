@@ -1,6 +1,6 @@
 // Where everything goes on the screen, for any size and shape.
 import { cardBack } from './cards.js';
-import { PHONE, $ } from './core.js';
+import { PHONE, $, T, tween } from './core.js';
 import { SPR } from './sprites.js';
 import { REGIONS } from './regions.js';
 import { game, fxc, reels, glc, fx, logo } from './shared.js';
@@ -105,6 +105,33 @@ export function layout() {
     game.stage.reelTop = { edge: y - pad * 0.7, board: y - pad * 1.5, end: stageH + more, u };
   }
   fx.resize(W, H); // a monster holding the reels puts his hands between the jackpot signs
+  if (game.film) cinema(W, H, tall);
+}
+// While a story plays (play.js) the screen is a cinema: a wide picture between black bars, and nothing else but the logos where they fit.
+// The 3D picture is only as big as what shows, so this costs no more than the ordinary one.
+function cinema(W, H, tall) {
+  const h = Math.round(Math.min(H, W / T('theft.wide'))),
+    top = Math.round((H - h) * (tall ? 0.42 : 0.5)),
+    S = game.stage;
+  Object.assign(glc.style, { top: top + 'px', height: h + 'px', clipPath: '' });
+  sharp = () => S.resize(W, h, Math.min(game.dpr, PHONE ? 2.5 : 1.75) * game.glDpr);
+  sharp();
+  S.band = game.film = { top, h };
+  S.frame = { top: 0, hip: h, width: W };
+  S.signs = null;
+}
+// The lights go down, or up again
+export const lights = (up) => tween(up ? 520 : 380, (t) => ($('#curtain').style.opacity = up ? 1 - t : t), undefined, true);
+// Into the cinema and out again. Only while the lights are down, or behind the falling stones.
+export function film(on) {
+  game.film = on;
+  document.body.classList.toggle('film', on);
+  if (!on) {
+    game.stage.band = null;
+    game.stage.backdrop();
+    glc.style.top = '';
+  }
+  layout();
 }
 
 // ---------- HUD ----------
@@ -151,7 +178,7 @@ export function drawTrail() {
     q.translate(x, y);
     q.rotate(on ? 0 : i % 2 ? 0.05 : -0.05);
     if (!up) q.globalAlpha = 0.9;
-    q.drawImage(up ? SPR.cards[i] : (SPR.cardBack ||= cardBack(logo)), -w / 2, -h / 2, w, h);
+    q.drawImage(up ? (on && !game.foe && SPR.heroes[i]) || SPR.cards[i] : (SPR.cardBack ||= cardBack(logo)), -w / 2, -h / 2, w, h);
     q.restore();
     if (on) {
       q.strokeStyle = '#ffd54a';

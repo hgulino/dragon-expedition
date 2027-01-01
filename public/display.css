@@ -1,31 +1,31 @@
 /* The two kinds of lettering in the 2002-03 building instructions: bold Helvetica for numbers and labels, hand-drawn comic capitals for the action. */
 @font-face {
   font-family: Label;
-  src: url(/art/fonts/label.ttf);
+  src: url(art/fonts/label.ttf);
   font-weight: 400 900;
   font-display: block;
 }
 @font-face {
   font-family: Bubble;
-  src: url(/art/fonts/meanwhile.ttf);
+  src: url(art/fonts/meanwhile.ttf);
   font-weight: 400 900;
   font-display: block;
 }
 @font-face {
   font-family: Shout;
-  src: url(/art/fonts/meanwhile-shout.ttf);
+  src: url(art/fonts/meanwhile-shout.ttf);
   font-weight: 400 900;
   font-display: block;
 }
 @font-face {
   font-family: Ad;
-  src: url(/art/fonts/ad.ttf);
+  src: url(art/fonts/ad.ttf);
   font-weight: 400 900;
   font-display: block;
 }
 @font-face {
   font-family: Title;
-  src: url(/art/fonts/title.ttf);
+  src: url(art/fonts/title.ttf);
   font-weight: 400 900;
   font-display: block;
 }
@@ -626,6 +626,38 @@ body:not(.wide) #jps .major {
   to {
     background-position: -30% 0;
   }
+}
+/* the monster's card, in the middle of a film (intro.js) */
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: none;
+  pointer-events: none;
+}
+#intro .pair {
+  position: absolute;
+  aspect-ratio: 780/1200;
+  rotate: -5deg;
+  perspective: 220vmin;
+}
+#intro .pair > div {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+#intro .pair canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  border-radius: 7.9%/5.2%;
+  box-shadow:
+    0 0 0 0.15vmin #fff3,
+    0 1.4vmin 3vmin #000c;
+}
+#intro .back {
+  transform: rotateY(180deg);
 }
 #offline {
   position: fixed;
@@ -1347,6 +1379,31 @@ ol.board span {
   background: #fffdf4;
   clip-path: polygon(0 0, 100% 0, 40% 100%);
 }
+/* what somebody is thinking of */
+.think span {
+  padding: 0.5em 1.5em;
+}
+.think canvas {
+  display: block;
+}
+.think::before,
+.think::after {
+  left: 50%;
+  width: 0.95em;
+  height: 0.95em;
+  margin-left: -0.2em;
+  top: calc(100% + 0.15em);
+  clip-path: none;
+  background: #fffdf4;
+  border: 0.13em solid #17120c;
+  border-radius: 50%;
+}
+.think::after {
+  width: 0.5em;
+  height: 0.5em;
+  top: calc(100% + 1.3em);
+  margin-left: 0;
+}
 .bubble.out {
   opacity: 0;
   transition: opacity 0.16s;
@@ -1410,6 +1467,22 @@ ol.board span {
 .story #trail,
 .story #now {
   opacity: 0;
+}
+/* a story on the way into a bonus is shown like a film */
+#curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+body.film {
+  background: #000;
+}
+.film #hud > :not(#logo),
+.film.wide #logo {
+  visibility: hidden;
 }
 /* light sweeping over the prize */
 s.shine {
@@ -1619,6 +1692,11 @@ s.shine::before {
 }
 #film .art.land {
   background: var(--bg) center/cover;
+}
+/* This painting goes half way round the place: only the wall and the mountains above it */
+#film .art.round {
+  background-size: auto 250%;
+  background-position: 44% 72%;
 }
 #film .art > * {
   position: absolute;

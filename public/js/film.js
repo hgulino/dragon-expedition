@@ -213,10 +213,10 @@ function pages({ stop, found, going, s, prize }) {
       ],
       [
         R.id,
-        '3 BONUS symbols start the Free Games with giant reels.',
+        '3 BONUS gems start the Free Games with giant reels.',
         (A) => {
           [0.2, 0.5, 0.8].forEach((x, i) => {
-            for (const e of [A.pic('gate', x, 0.44, 0.56), A.text('BONUS', x, 0.8, 0.17)])
+            for (const e of [A.pic(stop + '-gate', x, 0.44, 0.56), A.text('BONUS', x, 0.8, 0.17)])
               A.go(
                 e,
                 [
@@ -420,6 +420,7 @@ export async function runFilm(o) {
         const e = boxes[i],
           art = e.firstChild;
         art.classList.add(bg === 'reels' ? 'reels' : 'land');
+        art.classList.toggle('round', bg === 'junchi');
         if (bg !== 'reels') art.style.setProperty('--bg', `url(${asset(`/art/bg/${bg}.webp`)})`);
         e.lastChild.textContent = words;
         boxes[i - 1]?.classList.remove('now');

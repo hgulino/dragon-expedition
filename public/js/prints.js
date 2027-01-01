@@ -1268,40 +1268,42 @@ export const kilroyFace = faceOf(98, 91, 56, (d) => {
   ]);
 });
 // Pippin Reed, from the user's photo of her in her flying helmet: round eyes, fine brown eyebrows, full red lips, and wisps of auburn hair at the temples
-export const pippinFace = faceOf(257, 160, 263, (d) => {
+const pippinLook = (hair) => (d) => {
   const H = '#a84c18';
-  d.fill(H, [
-    [20, -40],
-    [494, -40],
-    [494, 84],
-    [440, 88],
-    [380, 80],
-    [320, 84],
-    [257, 93],
-    [194, 84],
-    [134, 80],
-    [74, 88],
-    [20, 84],
-  ]);
+  if (hair)
+    d.fill(H, [
+      [20, -40],
+      [494, -40],
+      [494, 84],
+      [440, 88],
+      [380, 80],
+      [320, 84],
+      [257, 93],
+      [194, 84],
+      [134, 80],
+      [74, 88],
+      [20, 84],
+    ]);
   both(257, (X) => {
     const P = (a) => a.map(([x, y]) => [X(x), y]);
-    d.fill(
-      H,
-      P([
-        [24, 60],
-        [76, 90],
-        [70, 118],
-        [73, 138],
-        [62, 128],
-        [60, 160],
-        [50, 144],
-        [44, 182],
-        [32, 160],
-        [22, 208],
-        [8, 180],
-        [4, 60],
-      ]),
-    );
+    if (hair)
+      d.fill(
+        H,
+        P([
+          [24, 60],
+          [76, 90],
+          [70, 118],
+          [73, 138],
+          [62, 128],
+          [60, 160],
+          [50, 144],
+          [44, 182],
+          [32, 160],
+          [22, 208],
+          [8, 180],
+          [4, 60],
+        ]),
+      );
     d.fill(
       '#7a3a14',
       P([
@@ -1344,7 +1346,10 @@ export const pippinFace = faceOf(257, 160, 263, (d) => {
     [200, 283],
     [189, 273],
   ]);
-});
+};
+export const pippinFace = faceOf(257, 160, 263, pippinLook(true));
+// Without the printed wisps, for when her hair itself is to be seen: there would be a strip of bare skin between the two
+export const pippinBare = faceOf(257, 160, 263, pippinLook(false));
 // Ngan Pa, from the user's photo of his head: ragged black hair with long sideburns, scowling eyes, and a drooping moustache
 export const nganpaFace = faceOf(87, 110, 80, (d) => {
   d.fill(INK, [
@@ -1866,6 +1871,187 @@ export const changWuTorso = torsoOf(1187, 826, 384, (d) => {
   d.dot(1187, 1148, 131, '#b8892a', 148);
   emblem(d, 1187, 1148, 128, 134, '#b8892a');
 });
+// Dr. Kilroy's in India: a green waistcoat with a leaf pattern, traced from a photo of the figure. It is as wide as the whole torso, see minifig in cast.js
+export const kilroyTorso = torsoOf(120.5, 117.5, 55, (d, g) => {
+  const GREEN = '#2f9a28',
+    GOLD = '#c9bb33',
+    RED = '#ee3a20';
+  const X = (x) => 120.5 + (x - 120.5) * 1.04, // right up to the edge of the part
+    vest = [
+      [100.4, 124.2],
+      [88.5, 124.2],
+      [86, 125.6],
+      [84.8, 129],
+      [80.5, 153],
+      [75.4, 181],
+      [72.2, 198],
+      [169, 198],
+      [166, 181],
+      [161, 153],
+      [156.2, 129],
+      [155, 125.6],
+      [152.5, 124.2],
+      [140.4, 124.2],
+      [138, 144],
+      [135, 144],
+      [132, 149.5],
+      [127.5, 153.5],
+      [120.8, 155.8],
+      [114, 153.5],
+      [108.5, 149.5],
+      [105, 144],
+      [102.4, 144],
+    ].map(([x, y]) => [X(x), y]);
+  d.fill(GOLD, vest);
+  g.save();
+  g.clip(); // the path of the waistcoat is still there
+  for (let row = 0; row < 5; row++)
+    for (let n = -4; n <= 4; n++) {
+      const x = 126.4 + 11.45 * n,
+        y = 135.6 + 20 * row,
+        leaf = (P) => {
+          // smooth all the way round
+          const q = P.map(([a, b]) => [x + a * 1.1, y + b * 1.03]),
+            mid = ([a, b], [c, e]) => [(a + c) / 2, (b + e) / 2];
+          d.fill(
+            GREEN,
+            q.flatMap((p, i) => {
+              const a = mid(q.at(i - 1), p),
+                b = mid(p, q[(i + 1) % q.length]);
+              return [0, 0.25, 0.5, 0.75].map((t) => [0, 1].map((j) => (1 - t) ** 2 * a[j] + 2 * t * (1 - t) * p[j] + t * t * b[j]));
+            }),
+          );
+        };
+      // a fat drop with its tip bent to the left, and a small one in the gap beside the tip
+      leaf([
+        [0.5, 0.4],
+        [-3, -0.4],
+        [-4.8, -4],
+        [-4.5, -7.5],
+        [-2.6, -10.5],
+        [-1.8, -13.5],
+        [-3.2, -17],
+        [-5.4, -20.4],
+        [0.2, -18.6],
+        [2.6, -13],
+        [4.4, -7.5],
+        [4.2, -2.6],
+      ]);
+      leaf([
+        [3.6, -20.4],
+        [6.4, -18.6],
+        [5.9, -16],
+        [8.8, -11.4],
+        [5.6, -10.8],
+        [3.4, -13.8],
+        [2.2, -17],
+      ]);
+    }
+  g.restore();
+  // the shirt shows above and below
+  g.save();
+  g.globalCompositeOperation = 'destination-out';
+  d.fill('#000', [
+    [120, 185],
+    [124, 189.5],
+    [129, 193.2],
+    [135, 198],
+    [105, 198],
+    [111, 193.2],
+    [116, 189.5],
+  ]);
+  g.restore();
+  d.fill('#0000', vest, 1.5);
+  d.line(1.5, [
+    [120.4, 183],
+    [115, 190],
+    [109, 194.4],
+    [102, 197],
+  ]);
+  d.line(1.5, [
+    [120, 184.5],
+    [125, 190.4],
+    [131, 194.6],
+    [139, 197],
+  ]);
+  for (const s of [-1, 1]) {
+    // points of the collar
+    const q = (x) => X(120.5 + s * x);
+    d.fill(INK, [
+      [q(18.2), 127],
+      [q(20.4), 124],
+      [q(18.4), 146],
+      [q(15.4), 143.4],
+      [q(17), 141],
+    ]);
+  }
+  for (const y of [144.3, 151.8, 190.6]) {
+    d.dot(120.5, y, 2.1);
+    d.dot(120.5, y, 0.7, '#777');
+  }
+  for (const y of [158.6, 166.3, 173.6, 181.2]) {
+    d.dot(122.1, y, 2.1);
+    d.dot(122.1, y, 0.7, '#7a1a18');
+  }
+  // bow tie
+  for (const s of [-1, 1]) {
+    const q = (x, y) => [121 + s * x, y];
+    d.fill(
+      RED,
+      [q(3, 129.2), q(9, 127), q(13, 125.4), q(16.4, 126.6), q(17.4, 130), q(16.6, 136), q(14.8, 140.6), q(9, 139), q(3.4, 136.4)],
+      1.4,
+    );
+    d.line(1.2, [q(12.2, 129), q(9, 131.6), q(4.6, 132)]);
+    d.line(1.2, [q(12, 135.8), q(8, 136), q(4.6, 134.8)]);
+  }
+  d.dot(121, 132.6, 5.4);
+  d.dot(121, 132.6, 4.3, RED);
+  // pockets, with something in the left one
+  d.line(1.7, [
+    [84, 187],
+    [103.4, 181.6],
+  ]);
+  d.line(1.7, [
+    [136, 181.6],
+    [155.4, 186.6],
+  ]);
+  d.fill(INK, [
+    [143.4, 175.6],
+    [146.4, 175.4],
+    [148.6, 178.4],
+    [147, 183.6],
+    [146.4, 188.8],
+    [145, 188.6],
+    [144.4, 183.6],
+    [141.8, 181.6],
+  ]);
+  d.dot(144.5, 180.4, 0.9, RED);
+  // belt
+  d.fill('#15140f', [
+    [X(72), 196.2],
+    [X(169), 196.2],
+    [X(170.4), 205.6],
+    [X(70.6), 205.6],
+  ]);
+  d.fill('#c9cf2c', [
+    [113.4, 197.2],
+    [128.2, 197.2],
+    [128.2, 204.9],
+    [113.4, 204.9],
+  ]);
+  d.fill('#15140f', [
+    [115.8, 198.8],
+    [125.8, 198.8],
+    [125.8, 203.4],
+    [115.8, 203.4],
+  ]);
+  d.fill('#c9cf2c', [
+    [117, 199.8],
+    [124.6, 199.8],
+    [124.6, 202.4],
+    [117, 202.4],
+  ]);
+});
 export const pippinTorso = torsoOf(1213, 838, 401, (d, g) => {
   const RED = '#a8160c',
     GL = '#b8dce0';
@@ -2263,3 +2449,309 @@ export const skullFace = faceOf(197, 285, 185, (d) => {
   ];
   d.fill(INK, jaw);
 });
+// The front of the arch in set 7411 (part 4088), traced from the user's photo. Measured in LDraw numbers: u from the middle, v up from the bottom.
+// The map on a white tile 2 x 2 from the Orient Expedition sets. The LDraw library does not have it, so it is traced from a photo. Drawn 900 wide.
+export function mapPrint(g, w) {
+  const INK = '#0d120c',
+    TRAIL = '#7c1d0a',
+    RIVER = '#0a4a86',
+    LAKE = '#04316f',
+    path = (d) => new Path2D(d),
+    line = (d, col, wide) => {
+      g.strokeStyle = col;
+      g.lineWidth = wide;
+      g.stroke(path(d));
+    },
+    fill = (d, col) => {
+      g.fillStyle = col;
+      g.fill(path(d));
+    };
+  g.save();
+  g.scale(w / 900, w / 900);
+  g.fillStyle = '#f4f4f0';
+  g.fillRect(0, 0, 900, 900);
+  g.translate(12, 12);
+  g.scale(876 / 864, 876 / 876);
+  g.beginPath();
+  g.rect(0, 0, 864, 876);
+  g.clip();
+  fill('M0 0H864V876H0Z', '#2cab55');
+  // two woods in a darker green
+  const north = 'M0 0H372L385 38L418 78L372 112L380 150L340 190L308 262L240 300L205 340L190 400L0 470Z',
+    west = 'M0 560L95 505L118 540L108 610L120 660L100 730L55 790L0 850Z';
+  for (const d of [north, west]) {
+    fill(d, '#16a04f');
+    line(d, '#128c45', 7);
+  }
+  g.lineCap = g.lineJoin = 'round';
+  // rivers, and the lake they run into
+  line('M-10 228C40 222 60 180 108 180C150 182 165 232 222 256C262 290 320 288 372 274C420 264 440 284 468 298', RIVER, 21);
+  line('M215 236C270 232 296 226 318 206C350 196 400 196 430 210C450 232 452 270 470 296', RIVER, 19);
+  line('M-10 562C50 548 60 506 100 502C150 506 190 510 228 492', RIVER, 16);
+  line('M466 296C500 312 520 322 536 360C556 400 580 430 612 470', LAKE, 32);
+  fill(
+    'M560 388C590 440 640 486 690 500C730 506 770 512 802 528C850 600 866 700 884 890H458C470 840 520 780 586 742C616 700 606 620 618 566C630 540 640 540 652 532C620 500 590 470 574 440Z',
+    LAKE,
+  );
+  line('M560 388C610 384 650 408 708 412C750 428 782 446 792 478L800 530', RIVER, 17);
+  line('M610 418C640 420 670 412 700 412', RIVER, 13);
+  line('M576 440C560 510 566 580 574 630C584 670 590 700 594 742', RIVER, 16);
+  line('M606 480C606 530 612 560 622 580', RIVER, 16);
+  // mountains
+  for (const d of [
+    'M562 140C590 92 606 70 626 72C640 76 646 84 652 92',
+    'M632 134C664 70 690 26 710 26C734 32 760 80 776 112',
+    'M742 46C762 18 776 12 790 16C816 30 840 76 854 112',
+    'M650 158C676 112 692 92 712 92C732 98 746 116 758 136',
+    'M652 188C664 158 676 146 690 148C704 152 712 160 718 172',
+    'M736 170C756 134 768 116 784 114C806 122 822 148 836 176',
+  ])
+    line(d, INK, 15);
+  // the trail
+  g.fillStyle = TRAIL;
+  for (const [x, y, a] of [
+    [8, 478, -50],
+    [56, 410, -50],
+    [112, 348, -42],
+    [172, 295, -28],
+    [250, 288, 14],
+    [330, 300, 2],
+    [410, 290, -8],
+    [487, 262, -22],
+    [562, 231, -20],
+    [638, 203, -14],
+    [718, 185, -5],
+    [800, 183, 2],
+  ]) {
+    g.save();
+    g.translate(x, y);
+    g.rotate((a * Math.PI) / 180);
+    g.fillRect(-20, -16, 40, 32);
+    g.restore();
+  }
+  // the temple
+  const walls = 'M224 560L226 410C232 356 296 352 312 404H440C452 358 520 352 528 408L532 558Z',
+    roof = 'M374 290L312 384Q314 408 336 408H420Q440 406 440 384Z';
+  g.lineJoin = 'miter';
+  fill(walls, '#f4f4f0');
+  fill(roof, '#f4f4f0');
+  line(walls, INK, 15);
+  line(roof, INK, 15);
+  line('M308 410H446', INK, 18);
+  // X marks the spot: brown on the green, red on the white
+  g.lineCap = 'butt';
+  const cross = 'M126 374L254 506M258 374L128 502';
+  line(cross, TRAIL, 32);
+  g.clip(path('M234 552V408C240 364 292 364 306 404V552Z'));
+  line(cross, '#d22c14', 32);
+  g.restore();
+}
+export function archPrint(g, w) {
+  const k = w / 80,
+    RED = '#6a1a1e',
+    ORANGE = '#f98c22',
+    BLUE = '#0c5aa6',
+    YELLOW = '#f8d008',
+    GREY = '#6c7578';
+  g.save();
+  g.translate(w / 2, 48 * k);
+  g.scale(k, -k);
+  g.lineJoin = g.lineCap = 'round';
+  const line = (col, wide, f) => {
+      g.beginPath();
+      f();
+      g.strokeStyle = col;
+      g.lineWidth = wide;
+      g.stroke();
+    },
+    fill = (col, f) => {
+      g.beginPath();
+      f();
+      g.fillStyle = col;
+      g.fill();
+    };
+  // the awning: orange, with a blue band and a scalloped edge
+  const lows = [-14, -4.7, 4.7, 14],
+    highs = [-9.35, 0, 9.35],
+    edge = () => {
+      g.moveTo(-20, 40.4);
+      g.lineTo(-18.8, 39.6);
+      const down = (x, s) => {
+          g.quadraticCurveTo(x - 3.5 * s, 38.6, x - 2.9 * s, 37.3);
+          g.quadraticCurveTo(x - 1.5 * s, 37, x - 1.6 * s, 35.6);
+          g.quadraticCurveTo(x - 0.7 * s, 34, x, 34);
+        },
+        up = (x) => {
+          g.quadraticCurveTo(x + 0.7, 34, x + 1.6, 35.6);
+          g.quadraticCurveTo(x + 1.5, 37, x + 2.9, 37.3);
+        };
+      lows.forEach((x, i) => {
+        down(x, 1);
+        up(x);
+        if (highs[i] !== undefined) {
+          g.quadraticCurveTo(highs[i] - 1.4, 38.8, highs[i] - 1.2, 40);
+          g.quadraticCurveTo(highs[i], 41.8, highs[i] + 1.2, 40);
+        } else {
+          g.lineTo(18.8, 39.6);
+          g.lineTo(20, 40.4);
+        }
+      });
+    };
+  fill(ORANGE, () => {
+    edge();
+    g.lineTo(20, 45);
+    g.lineTo(-20, 45);
+    g.closePath();
+  });
+  g.fillStyle = BLUE;
+  g.fillRect(-20, 42, 40, 1.9);
+  g.fillStyle = RED;
+  g.fillRect(-20, 44.8, 40, 0.8);
+  line(RED, 1.1, edge);
+  for (const x of lows)
+    fill(RED, () => {
+      g.moveTo(x, 34.4);
+      g.bezierCurveTo(x + 2.4, 32.4, x + 1.5, 30.6, x, 30.6);
+      g.bezierCurveTo(x - 1.5, 30.6, x - 2.4, 32.4, x, 34.4);
+    });
+  // round flowers, and leaves between them
+  for (const x of [-9.35, 9.35])
+    for (const [r, c] of [
+      [3.6, RED],
+      [2.75, BLUE],
+      [1.45, RED],
+      [0.75, YELLOW],
+    ])
+      fill(c, () => g.arc(x, 29.6, r, 0, 7));
+  const leaf = (x, a, l) => {
+    g.save();
+    g.translate(x, 27.4);
+    g.rotate(a);
+    fill(RED, () => {
+      g.moveTo(0, 0.4);
+      g.quadraticCurveTo(0.85, l * 0.6, 0, l);
+      g.quadraticCurveTo(-0.85, l * 0.6, 0, 0.4);
+    });
+    g.restore();
+  };
+  for (const [a, l] of [
+    [-1.15, 4.6],
+    [-0.62, 5.2],
+    [0, 5.4],
+    [0.62, 5.2],
+    [1.15, 4.6],
+  ]) {
+    leaf(0, a, l);
+    if (a <= 0) leaf(-19.6, a * 0.95 - 0.06, l);
+    if (a >= 0) leaf(19.6, a * 0.95 + 0.06, l);
+  }
+  for (const s of [-1, 1])
+    line(BLUE, 1, () => {
+      const [a, b] = s < 0 ? [-18.9, -0.9] : [0.9, 18.9];
+      g.moveTo(a - 0.1, 26.6);
+      g.quadraticCurveTo(a - 0.6, 25.6, a + 0.6, 25.1);
+      g.quadraticCurveTo((a + b) / 2, 20.6, b - 0.6, 25.1);
+      g.quadraticCurveTo(b + 0.6, 25.6, b + 0.1, 26.6);
+    });
+  // three windows with onion tops
+  const onion = (x, d) => {
+    g.moveTo(x - 4.7 - d, 4.9 - d);
+    g.lineTo(x + 4.7 + d, 4.9 - d);
+    g.lineTo(x + 4.7 + d, 11.9 + d * 0.6);
+    g.lineTo(x + 3.1 + d, 12.5 + d * 0.6);
+    g.bezierCurveTo(x + 5.6 + d, 15, x + 3.6 + d, 18 + d, x + 1.6 + d * 0.4, 18.6 + d);
+    g.quadraticCurveTo(x + 0.4, 19 + d, x, 20.2 + d * 1.6);
+    g.quadraticCurveTo(x - 0.4, 19 + d, x - 1.6 - d * 0.4, 18.6 + d);
+    g.bezierCurveTo(x - 3.6 - d, 18 + d, x - 5.6 - d, 15, x - 3.1 - d, 12.5 + d * 0.6);
+    g.lineTo(x - 4.7 - d, 11.9 + d * 0.6);
+    g.closePath();
+  };
+  for (const x of [-14.2, 0, 14.2]) {
+    fill(YELLOW, () => onion(x, 1));
+    fill(BLUE, () => onion(x, 0));
+  }
+  // a row of tiles along the bottom
+  g.fillStyle = RED;
+  g.fillRect(-20, 0.4, 40, 3);
+  for (let i = 0; i < 14; i++) {
+    g.fillStyle = i % 2 ? YELLOW : BLUE;
+    g.fillRect(-20 + (40 / 14) * i + 0.42, 0.85, 40 / 14 - 0.84, 2.1);
+  }
+  // the two niches at the sides, each with a figure that has six arms
+  for (const s of [-1, 1]) {
+    g.save();
+    g.translate(s * 30, 0);
+    const niche = () => {
+      g.moveTo(-6.4, 1.2);
+      g.lineTo(6.4, 1.2);
+      g.quadraticCurveTo(8.4, 1.2, 8.4, 3.2);
+      g.lineTo(8.4, 8.2);
+      g.quadraticCurveTo(8.4, 10.2, 6.6, 11);
+      g.arc(0, 17.2, 8.9, -0.75, Math.PI + 0.75);
+      g.quadraticCurveTo(-8.4, 10.2, -8.4, 8.2);
+      g.lineTo(-8.4, 3.2);
+      g.quadraticCurveTo(-8.4, 1.2, -6.4, 1.2);
+      g.closePath();
+    };
+    fill(YELLOW, niche);
+    line(RED, 0.75, niche);
+    for (const m of [-1, 1])
+      for (const [x, y] of [
+        [6.1, 19.6],
+        [6.9, 16.4],
+        [5.6, 13],
+      ]) {
+        const X = m * x,
+          at = (t) => [m * 1.6 + (X - m * 1.6) * t, 15.6 + (y - 15.6) * t];
+        line(RED, 2, () => {
+          g.moveTo(...at(0));
+          g.lineTo(...at(1));
+        });
+        for (const [a, b] of [
+          [0.42, 0.58],
+          [0.78, 0.94],
+        ])
+          line(GREY, 0.75, () => {
+            g.moveTo(...at(a));
+            g.lineTo(...at(b));
+          });
+      }
+    const part = (P) => {
+      const run = () => {
+        P.forEach(([x, y]) => g.lineTo(x, y));
+        g.closePath();
+      };
+      fill(GREY, run);
+      line(RED, 0.65, run);
+    };
+    for (const m of [-1, 1]) {
+      part([
+        [m * 0.25, 3.4],
+        [m * 3, 3.4],
+        [m * 2.7, 9.6],
+        [m * 0.25, 9.6],
+      ]);
+      line(RED, 0.5, () => {
+        g.moveTo(m * 0.3, 4.9);
+        g.lineTo(m * 2.9, 4.9);
+      });
+    }
+    part([
+      [-2.9, 9.8],
+      [2.9, 9.8],
+      [1.9, 15.8],
+      [-1.9, 15.8],
+    ]);
+    part([
+      [-0.8, 19.4],
+      [0.8, 19.4],
+      [0.8, 20.2],
+      [-0.8, 20.2],
+    ]);
+    fill(GREY, () => g.roundRect(-1.7, 16.2, 3.4, 3.2, 0.7));
+    line(RED, 0.65, () => g.roundRect(-1.7, 16.2, 3.4, 3.2, 0.7));
+    for (const m of [-0.6, 0.6]) fill(RED, () => g.arc(m, 18, 0.26, 0, 7));
+    g.restore();
+  }
+  g.restore();
+}

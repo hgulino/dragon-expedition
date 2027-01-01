@@ -1,16 +1,18 @@
-// Runs in the page that is saved on a phone, in place of the server: the same game, without tickets, high scores or a prize to win.
-import { makeGame } from '/server/game.js';
-import { advise } from '/server/advice.js';
-import { REGIONS } from '/js/regions.js';
+// Runs in index.html, the page for GitHub Pages, in place of the server: the same game, without tickets, high scores or a prize to win.
+// settings.json comes from the real server, see server/web.js.
+import { makeGame } from '../server/game.js';
+import { advise } from '../server/advice.js';
+import { REGIONS } from '../public/js/regions.js';
 
-const { config, tuning, table, prizeImage } = savedCopy.about;
+const near = (path) => new URL(path, import.meta.url);
+const { config, tuning, table, prizeImage, audio, fx } = await (await fetch(near('settings.json'))).json();
 const KEEP = 'oe-saved-game';
 const $ = (s) => document.querySelector(s);
 const clients = new Set();
 let next = null; // what was picked while a round was still on
 const post = (c, m) => c.readyState === 1 && setTimeout(() => c.onmessage?.({ data: JSON.stringify(m) }), 0);
 
-// Some phones do not let a saved page remember anything. Then every visit starts a new expedition.
+// A private window does not remember anything. Then every visit starts a new expedition.
 const remember = () => {
   try {
     return JSON.parse(localStorage.getItem(KEEP)) || undefined;
@@ -83,17 +85,22 @@ function hear(c, m) {
 }
 
 // ---------- what the pages ask for ----------
-savedCopy.info = (path) => {
-  if (path === '/api/info') return game.info();
-  if (path === '/api/region') return { region: game.state.region };
-  if (path === '/api/audio') return savedCopy.list('/audio/');
-  if (path === '/api/audio/fx') return savedCopy.list('/audio/fx/');
-};
-savedCopy.socket = () => {
-  const c = { readyState: 1, send: (text) => hear(c, JSON.parse(text)), close() {} };
-  clients.add(c);
-  setTimeout(() => c.onopen?.(), 0);
-  return c;
+const answer = (facts) => Promise.resolve({ ok: true, json: async () => structuredClone(facts) });
+globalThis.gameHost = {
+  answer(path) {
+    if (path === '/api/info') return answer(game.info());
+    if (path === '/api/region') return answer({ region: game.state.region });
+    if (path === '/api/audio') return answer(audio);
+    if (path === '/api/audio/fx') return answer(fx);
+    if (path === '/api/builds') return fetch(near('../builds/list.json'));
+    if (path.startsWith('/builds/')) return fetch(near('..' + path));
+  },
+  socket() {
+    const c = { readyState: 1, send: (text) => hear(c, JSON.parse(text)), close() {} };
+    clients.add(c);
+    setTimeout(() => c.onopen?.(), 0);
+    return c;
+  },
 };
 
 // ---------- show me ----------
@@ -127,9 +134,12 @@ for (const [text, kind] of [
 for (const [text, what] of [
   ['Treasure wheel', 'wheel'],
   ['Villain chase', 'chase'],
+  ['Kilroy and the amber gem', 'theft'],
+  ['Pippin and the green gem', 'hideout'],
+  ['Johnny and the red gem', 'passage'],
   ['The Aero Nomad', 'airlift'],
   ['Dragon strike', 'strike'],
-  ['Last chest drum roll', 'last'],
+  ['Last chest drums', 'last'],
   ['Giant symbol', 'giant'],
   ['Booby trap', 'wall'],
   ['Travel map', 'travel'],
@@ -164,17 +174,18 @@ full.onclick = () =>
   );
 
 // ---------- the menu, over both views ----------
+const open = (frame, page) => (frame.src = page ? 'public/' + page : 'about:blank');
 const rules = $('#rules');
 rules.lastElementChild.onclick = () => {
   rules.hidden = true;
-  savedCopy.openPage(rules.firstElementChild);
+  open(rules.firstElementChild);
 };
 addEventListener('message', (e) => {
   if (e.data !== 'menu') return;
-  savedCopy.openPage(rules.firstElementChild, '/menu.html?phone');
+  open(rules.firstElementChild, 'menu.html?phone');
   rules.hidden = false;
 });
 
-savedCopy.openPage($('#top'), '/display.html?phone');
-savedCopy.openPage($('#pad'), '/deck.html?phone');
+open($('#top'), 'display.html?phone');
+open($('#pad'), 'deck.html?phone');
 $('#wait').remove();

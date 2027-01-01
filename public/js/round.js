@@ -3,7 +3,7 @@ import { FACTORS } from './cards.js';
 import { $, skip, wait, comma, T } from './core.js';
 import { SPR } from './sprites.js';
 import { runWheel, hideWheel, showWheel } from './wheel.js';
-import { sfx, music } from './audio.js';
+import { sfx, music, songHere } from './audio.js';
 import { game, fx, reels } from './shared.js';
 import { say1, bn } from './words.js';
 import { say, setWin, countUp, put, el, badgePos, showPower, kick, pips } from './hud.js';
@@ -93,6 +93,7 @@ async function playRound(r) {
     game.shownCredits = game.server?.credits ?? game.shownCredits;
     if (r.saver) await riskItAll(r.saver);
     else showSaver();
+    if (!r.wheel) songHere();
     if (!r.wheel && fx.wheel?.idle) {
       noCall(); // a demo round does not wait for the first turn of the wheel
       hideWheel(fx);
