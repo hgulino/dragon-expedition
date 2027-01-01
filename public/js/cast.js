@@ -34,10 +34,12 @@ import {
   passageTorso,
   johnnyTorso,
   skullFace,
+  mapPrint,
 } from './prints.js';
 import { tygurah, yeti, junchi } from './monsters.js';
 import { brickFlame } from './flame.js';
 import { statue, buildShield, goldSword, goldHelmet } from './treasure.js';
+import { planeKit, propKit, NOSE } from './biplane.js';
 
 // ---------- faces ----------
 function drawFace(o) {
@@ -218,6 +220,11 @@ export const johnnyWinter = () =>
     print: johnnyTorso,
     hat: (k) => hat(k, '30167', 0x5a3018),
   });
+// the cap of a flyer, with its goggles pushed up
+const aviator = (col) => (k) => {
+  hat(k, '30171b', col);
+  k.ld('30170b', 0x5d6a74, inHead(0, 8, -1, 1, 0, 0, 0, 0.64, 0.77, 0, -0.77, 0.64));
+};
 const pip = (q) => camera(bare(q));
 // Whenever Pippin loses her hat there is hair underneath, in the colour of the wisps that are printed on her face
 const bare = (q) => {
@@ -232,10 +239,7 @@ export const pippin = () =>
       torso: TAN,
       torsoPart: '973pax',
       face: pippinFace,
-      hat: (k) => {
-        hat(k, '30171b', 0x5a3018);
-        k.ld('30170b', 0x5d6a74, inHead(0, 8, -1, 1, 0, 0, 0, 0.64, 0.77, 0, -0.77, 0.64));
-      },
+      hat: aviator(0x5a3018),
     }),
   );
 // Dr. Kilroy's magnifying glass, part 30152, by its handle
@@ -250,6 +254,17 @@ export function magnifier() {
           : new THREE.MeshStandardMaterial({ color: 0xd8f2ff, roughness: 0.05, transparent: true, opacity: 0.45, envMapIntensity: 1.6 }),
       ),
     );
+  return o;
+}
+// The map of the expedition on a white tile, 2 x 2 studs, lying flat
+export function mapTile() {
+  const o = new Kit().ld('3068b', 0xf4f4f0, new THREE.Matrix4().makeScale(0.05, 0.05, 0.05)).build();
+  o.add(
+    new THREE.Mesh(
+      new THREE.PlaneGeometry(1.95, 1.95).rotateX(-Math.PI / 2).translate(0, 0.006, 0),
+      print(canvasTexture(1024, 1024, (g) => mapPrint(g, 1024))),
+    ),
+  );
   return o;
 }
 export const kilroy = () =>
@@ -523,16 +538,19 @@ export const sherpa = () =>
     hat: (k) => hat(k, '43894', 0x5a3018),
     right: (k) => k.ld('30193', 0x9ea4a8, new THREE.Matrix4().makeScale(0.05, 0.05, 0.05).setPosition(0, -0.75, 0)),
   }); // the real ice axe
-export const sinister = () =>
+const count = (hat) =>
   minifig({
     legs: 0x7a838a,
     torso: 0x1b1d22,
     torsoPart: '973pay',
     headPart: '3626bpa7',
     handL: 0x9aa2a8,
-    hat: (k) => hat(k, '3878', C.black),
+    hat,
     handPartL: '2531',
   }); // his left hand is a hook
+export const sinister = () => count((k) => hat(k, '3878', C.black));
+// in the cap and goggles of set 7417, for flying
+export const pilot = () => count(aviator(C.black));
 export const nganpa = () =>
   minifig({
     legs: 0x4f5350,
@@ -823,9 +841,11 @@ const GEAR = {
   pick: () => laid('30193', 0x9ea4a8, 0.12, -0.62, 1.2),
   balloon: () => balloonKit(new Kit()).build(),
   biplane: () => {
-    const g = biplaneKit(new Kit()).build(),
+    // from above and from the side, so that it is a plane at any size
+    const g = planeKit(propKit(new Kit(), NOSE)).build(),
       h = new THREE.Group();
-    g.rotation.set(0.25, -0.6, 0.12);
+    g.rotation.y = -0.75;
+    h.rotation.set(0.75, 0, -0.2);
     h.add(g);
     return h;
   },
@@ -926,57 +946,6 @@ export function balloonKit(k) {
   for (let i = 0; i < 4; i++) k.box(0.32, 0.36, 0.3, C.yellow, { x: 0.86 * Math.sin(i * 1.571), z: 0.86 * Math.cos(i * 1.571), y: -2.55 });
   return flameParts(k.cyl(0.4, 0.3, 0.14, C.yellow, { y: -1.45 }), 0, -1.38, 0, 0.36);
 }
-export function biplaneKit(k, prop = true) {
-  // faces +z
-  k.cyl(0.62, 0.62, 0.9, 0xb0b6bc, { rx: 1.571, z: 0.9, seg: 16 })
-    .cyl(0.68, 0.68, 0.3, C.yellow, { rx: 1.571, z: 1.25 })
-    .box(0.95, 0.9, 1.5, 0xb0b6bc, { z: -0.2 })
-    .box(0.6, 0.6, 1.8, 0x8d9296, { z: -1.6 });
-  for (const y of [0.95, -0.35]) {
-    k.box(5.6, 0.15, 1.1, C.black, { y, z: 0.3 });
-    for (let i = -5; i <= 5; i++) k.stud(i * 0.5, y + 0.07, 0.55, i % 5 === 0 ? C.yellow : C.black, {});
-    for (const s of [-1, 1]) k.box(0.5, 0.17, 1.12, C.yellow, { x: s * 1.6, y, z: 0.3 });
-  }
-  for (const s of [-1, 1])
-    k.cyl(0.06, 0.06, 1.3, C.yellow, { x: s * 2.1, y: 0.3, z: 0.5 })
-      .cyl(0.06, 0.06, 1.3, C.yellow, { x: s * 0.55, y: 0.3, z: 0.5 })
-      .cyl(0.32, 0.32, 0.18, C.black, { x: s * 0.7, y: -1.05, z: 0.7, rz: 1.571 })
-      .cyl(0.14, 0.14, 0.2, C.white, { x: s * 0.7, y: -1.05, z: 0.7, rz: 1.571 })
-      .cyl(0.05, 0.05, 0.8, 0x8d9296, { x: s * 0.6, y: -0.7, z: 0.6 });
-  k.box(1.9, 0.12, 0.6, C.black, { y: 0.1, z: -2.3 })
-    .slab(
-      [
-        [-0.4, 0],
-        [0.4, 0],
-        [0.4, 0.9],
-        [0.1, 0.9],
-      ],
-      0.12,
-      C.yellow,
-      { y: 0.1, z: -2.3, ry: 1.571 },
-    )
-    .ball(0.36, C.yellow, { y: 0.7, z: -0.3 })
-    .ball(0.4, 0x6b3a1e, { y: 0.85, z: -0.36, sy: 0.7 });
-  if (prop) propParts(k);
-  return k;
-}
-const propParts = (k) => {
-  for (let i = 0; i < 3; i++)
-    k.slab(
-      [
-        [-0.1, 0],
-        [0.1, 0],
-        [0.28, 0.9],
-        [0.18, 1.5],
-        [-0.12, 1.45],
-      ],
-      0.07,
-      0x7a4a26,
-      { z: 1.5, rz: i * 2.094 },
-    );
-  return k.cyl(0.18, 0.12, 0.3, 0x8d9296, { rx: 1.571, z: 1.6 });
-};
-export const propKit = () => propParts(new Kit());
 function lanternKit(k) {
   k.ball(1.35, 0xe8301a, { sy: 0.86 });
   for (let i = 0; i < 6; i++) k.add(new THREE.TorusGeometry(1.37, 0.05, 6, 30), C.gold, { ry: (i * Math.PI) / 6, sy: 0.86, gold: true });
@@ -993,6 +962,7 @@ export const CAST = {
   yeti,
   junchi,
   sinister,
+  pilot,
   nganpa,
   emperor: changwu,
   johnny,

@@ -4,7 +4,7 @@ import { T, $, tween, wait, skip, PHONE } from './core.js';
 import { bakeRegion, SPR } from './sprites.js';
 import { REGIONS, PARTY, FLIGHT } from './regions.js';
 import { liftOff, throughCloud } from './liftoff.js';
-import { rand } from './util.js';
+import { rand, canvas } from './util.js';
 import { setRegion as audioRegion, sfx, duck, cry, cut, settle } from './audio.js';
 import { game, reels, fx, logo } from './shared.js';
 import { drawTrail, film, lights } from './layout.js';
@@ -14,14 +14,20 @@ import { low, celebrate } from './bonus.js';
 import { introduce, unmask } from './intro.js';
 import { attracting, stopAttract } from './attract.js';
 
+// The villain's symbol, while Dr. Kilroy has his place on the reels: nothing else on them changes in the air.
+let own = null;
 // Dress the whole screen for a place. The caller hides the change behind the map or a wall.
 export async function enterRegion(i, got = i) {
+  const landing = i === game.region && own;
+  own = null;
+  game.told = false;
   if (game.stage.region) game.stage.resetFinale();
   game.region = i;
   game.held = got;
   const R = REGIONS[i];
   game.foe = !R.hero;
-  await Promise.all([bakeRegion(i), game.stage.fetch(i)]);
+  if (landing) SPR.emperor = landing;
+  await Promise.all([landing || bakeRegion(i), game.stage.fetch(i)]);
   game.stage.setRegion(i);
   game.stage.warm([game.stage.near.group, game.stage.drg.group]);
   reels.region = R;
@@ -49,6 +55,7 @@ export async function enterParty() {
 }
 // Up into the Aero Nomad, for the bonus on Mount Everest.
 async function enterFlight() {
+  own = SPR.emperor;
   await Promise.all([bakeRegion(FLIGHT), game.stage.fetch(FLIGHT)]);
   game.stage.setRegion(FLIGHT);
   game.stage.warm([game.stage.near.group, game.stage.drg.group]);
@@ -59,27 +66,34 @@ async function enterFlight() {
 export async function cover(mid) {
   const q = game.stage.play;
   if (!q && !game.foe) await introduce(); // no film without a model of the set
-  if (q && !q.half && !q.running) {
-    const mood = await playStory();
+  const air = REGIONS[game.region].id === 'everest' && !game.stage.region.party,
+    told = q && !q.half && !q.running;
+  let mood;
+  if (told) mood = await playStory();
+  if (!air)
     return fx.trap(async () => {
-      endStory();
-      game.stage.setMood(mood, true);
+      if (told) {
+        endStory();
+        game.stage.setMood(mood, true);
+      }
       await mid?.();
     });
-  }
-  if (REGIONS[game.region].id !== 'everest' || game.stage.region.party) return fx.trap(mid);
   if (game.stage.region.flight) return throughCloud(fx, mid);
   say('THE AERO NOMAD! DR. KILROY TO THE RESCUE!');
-  bubble('*Grab the rope!* I am most certainly not landing here!', game.L.W * 0.5, game.L.H * 0.6, 2200);
+  const f = game.film;
+  bubble('*Grab the rope!* I am most certainly not landing here!', game.L.W * 0.5, f ? f.top + f.h * 0.9 : game.L.H * 0.6, 2200);
   return liftOff(fx, async () => {
+    if (told) endStory();
     await enterFlight();
+    game.told = told;
     await mid?.();
   });
 }
 // Where a monster lives, the comic from the set's instructions is told around the bonus: on the way in somebody takes the gem and the monster wakes up
 // (Dr. Kilroy in theft.js, Pippin Reed in hideout.js, Johnny Thunder in passage.js), and there it stops, until everything the bonus has won is counted.
-// This plays whichever half is next. The stones that hide the screen come down on top of the first one.
-async function playStory() {
+// On Mount Everest (summit.js) it stops where only a balloon can help. This plays whichever half is next. The stones, or the balloon, that hide the screen
+// come on top of the first one. dark: the lights are out already.
+async function playStory(dark) {
   const S = game.stage,
     q = S.play,
     u = game.L.u,
@@ -284,12 +298,101 @@ async function playStory() {
       },
       dream: (at, ms) => skip.active || thought(SPR.loot5.still, at()[0], top(at()[1]), ms),
     }),
+    everest: () => ({
+      ...said,
+      step: () => hear('snow'),
+      powder: (x, y, n) => skip.active || fx.puff(x, y, n, 0.6, 'powder'),
+      dive: (ms) => hear('plane', ms),
+      vroom: (at) => shout('Vroooom!', at()[0] + u * 16, top(at()[1] - u * 12), 9, -9, 1300, 'ad'),
+      sputter: (ms) => hear('sputter', ms),
+      wrrr: (x, y) => shout('Wrrrr …', x, top(y), 8, 9, 1500, 'ad'),
+      klonk: (x, y) => {
+        hush();
+        hear('bar');
+        fx.quake = 0.4;
+        shout('Klonk!', x - u * 10, top(y - u * 14), 7, -8, 900, 'ad');
+      },
+      creak: () => hear('creak'),
+      tick: () => hear('pin'),
+      plot: (at, ms) => skip.active || thought(crossed(SPR.explorer.still), at()[0], top(at()[1]), ms, 19),
+      lens: (on) => (fx.lens = on ? () => game.film : null),
+      hop: (x, y) => {
+        hear('board', true);
+        hear('creak');
+        fx.puff(x, y, 1, 0.4, 'powder');
+      },
+      snap: (x, y) => {
+        hush();
+        hear('unpin');
+        fx.burst(x, y, 10);
+        shout('Snap!', x + u * 10, top(y - u * 9), 8, -8, 800, 'ad');
+      },
+      pluk: (x, y) => {
+        hush();
+        hear('bridge');
+        hear('panic', 'johnny', 1);
+        shout('Pluk!', x, top(y), 10, -10, 1000, 'ad');
+      },
+      vuak: (x, y) => {
+        hush();
+        hear('grab');
+        fx.quake = 0.6;
+        shout('Vuak!', x + u * 14, top(y - u * 10), 8, 7, 1000, 'ad');
+      },
+      help: (at) => speak('I take that back …', at()[0], top(at()[1]), 1900),
+      burn: () => hear('burner', 1),
+      pad: () => hear('board'),
+      dig: (x, y) => {
+        hear('flop');
+        fx.puff(x, y, 3, 0.7, 'powder');
+      },
+      lift: () => hear('slide'),
+      door: () => hear('creak'),
+      axes: (x, y) => {
+        hush();
+        hear('axes');
+        shout('Fmuuu!', x, top(y), 9, -10, 800, 'ad');
+      },
+      bam: (x, y) => {
+        hear('ram');
+        hear('panic', 'johnny', 1);
+        fx.quake = 0.9;
+        fx.puff(x, y, 2, 0.6, 'powder');
+      },
+      thump: (x, y) => {
+        hush();
+        hear('flop');
+        fx.quake = 0.5;
+        fx.puff(x, y, 4, 0.8, 'powder');
+      },
+      click: (x, y) => {
+        hush();
+        hear('click');
+        shout('Click!', x, top(y + u * 4), 8, -14, 1000, 'ad');
+      },
+      svung: (x, y) => {
+        hush();
+        hear('svung');
+        fx.quake = 0.9;
+        shout('Svung!', x, top(y), 10, -7, 1200, 'ad');
+      },
+      yell: () => hear('scream', 'sinister', 1),
+      splat: () => hear('flop'),
+      grind: (ms) => hear('table', ms, 1, 0.8),
+      got: (x, y) => {
+        hear('collect', 6, fx.coin);
+        fx.burst(x, y, 16);
+      },
+      dream: (at, ms) => skip.active || thought(SPR.site.fortress, at()[0], top(at()[1]), ms, 19),
+    }),
   };
   document.body.classList.add('story');
-
-  await S.duck(true); // whoever stands at the glass leaves it and turns up in the scene
   S.pushIn(false);
-  await lights(false);
+  if (dark) S.away = 1;
+  else {
+    await S.duck(true); // whoever stands at the glass leaves it and turns up in the scene
+    await lights(false);
+  }
   film(true);
   const mood = S.mood;
   S.setMood('base', true); // the colours of a bonus stay with the reels
@@ -303,11 +406,43 @@ async function playStory() {
     throw e;
   }
 }
+// The head of somebody's symbol, crossed out in red
+function crossed(pic) {
+  const w = 460,
+    h = 380,
+    c = canvas(w, h),
+    g = c.getContext('2d'),
+    z = pic.width * 0.7,
+    fade = g.createRadialGradient(w / 2, w / 2, w * 0.43, w / 2, w / 2, w * 0.5);
+  g.drawImage(pic, pic.width * 0.13, pic.height * 0.06, z, (z * h) / w, 0, 0, w, h);
+  fade.addColorStop(0, '#000');
+  fade.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalCompositeOperation = 'destination-in';
+  g.scale(1, h / w);
+  g.fillStyle = fade;
+  g.fillRect(0, 0, w, w);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  g.strokeStyle = '#e0201c';
+  g.lineWidth = w * 0.055;
+  g.lineCap = 'round';
+  for (const [a, b, y] of [
+    [0.14, 0.86, 0.08],
+    [0.87, 0.12, 0.11],
+  ]) {
+    g.beginPath();
+    g.moveTo(w * a, h * y);
+    g.lineTo(w * b, h * 0.92);
+    g.stroke();
+  }
+  return c;
+}
 // Called where nobody can see it
 function endStory() {
   if (!game.foe) unmask(); // somebody was in a hurry
   game.stage.play?.clear();
   game.stage.away = 0;
+  fx.lens = null;
   document.querySelectorAll('.bubble,.comic').forEach((e) => e.remove());
   document.body.classList.remove('story');
   film(false);
@@ -315,18 +450,31 @@ function endStory() {
 // The other half of the story, when the bonus is over: how it ends for the monster, and who goes home with the gem. Then the adventurer stands at
 // the glass again. mid: what else has to change while the screen is dark. Gives false where there is nothing left to tell.
 export async function finishStory(mid) {
-  const S = game.stage;
-  if (!S.play?.half || S.play.done) return false;
+  const S = game.stage,
+    air = S.region.flight && game.told;
+  if (!air && (!S.play?.half || S.play.done)) return false;
   skip.off();
   duck(0.55, 90000); // the band plays on, but not over what is heard in the story
-  await playStory();
-  skip.off();
-  await lights(false);
-  endStory();
+  if (air) {
+    // down again on Mount Everest, where everything stands as it was left
+    await lights(false);
+    await enterRegion(game.region, game.held);
+    await S.ready;
+    S.play?.middle();
+  }
+  if (S.play) {
+    await playStory(air);
+    skip.off();
+    await lights(false);
+    endStory();
+  }
   mid?.();
   S.take('hero');
   unmask(false);
-  if (!S.heroUp) S.duck(false); // nobody else ever stands there: the villain climbs up again
+  if (!S.heroUp) {
+    if (!S.villain.beast) S.away = 1;
+    S.duck(false); // nobody else ever stands there: the villain climbs up again
+  }
   duck(1, 0);
   await lights(true);
   S.gesture(true);
@@ -543,18 +691,19 @@ export async function finale() {
 export async function leave(mid) {
   const to = game.playing?.travel;
   if (!REGIONS[to]) {
-    if (game.stage.region.flight)
-      return throughCloud(fx, async () => {
-        mid?.();
-        await enterRegion(game.region, game.held);
-      });
     const again = () => {
       mid?.();
       game.stage.play?.reset();
       game.stage.take('hero');
       unmask(false);
     };
-    return (await finishStory(again)) || fx.trap(async () => again());
+    if (await finishStory(again)) return;
+    return game.stage.region.flight
+      ? throughCloud(fx, async () => {
+          mid?.();
+          await enterRegion(game.region, game.held);
+        })
+      : fx.trap(async () => again());
   }
   const tidy = () => {
     pips(null);

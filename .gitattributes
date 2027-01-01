@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# The whole game in one file, made by tools/offline-build.mjs: nothing to compare line by line
+public/offline.html binary

@@ -4,7 +4,7 @@
 // Between bonuses nothing shows that there is anybody behind the wall. See play.js for the places; the ones on the table are where things stand while
 // the table looks at us.
 import { THREE, Kit } from './models.js';
-import { runner, stride } from './cast.js';
+import { runner } from './cast.js';
 import { hinge } from './moving.js';
 import { fireMat, FRAME12 } from './flame.js';
 import { starRing } from './stars.js';
@@ -824,27 +824,6 @@ export class Passage extends Play {
     this.rest(1700).then(() => ok() && on.dream(over(man, 138), 2700));
     await this.trek(man, [118, GROUND, -346], 2400, on, arms);
     await this.rest(1900);
-  }
-  // On foot to another place. arms: how he holds them on the way
-  async trek(q, to, ms, on, arms = [q.armL, q.armR].map((m) => m.rotation.clone())) {
-    const a = [q.x, q.up, q.z],
-      steps = Math.max(1, Math.round(Math.hypot(to[0] - a[0], to[2] - a[2]) / 26));
-    let n = 0;
-    await this.go(
-      ms,
-      (t) => {
-        const w = t * steps * Math.PI;
-        this.put(q, mix(a[0], to[0], t), mix(a[1], to[1], t) + 2.5 * Math.abs(Math.sin(w)), mix(a[2], to[2], t));
-        stride(q, w);
-        [q.armL, q.armR].forEach((m, i) => m.rotation.copy(arms[i]));
-        if (Math.floor(t * steps) > n) {
-          n = Math.floor(t * steps);
-          on.step();
-        }
-      },
-      [0.2, 0.2, 0.8, 0.9],
-    );
-    this.stand(q);
   }
   // The gem comes down out of the sky, straight into his hand
   async catchGem() {

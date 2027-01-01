@@ -5,9 +5,8 @@
 // moving.js takes the model apart for this.
 // Between bonuses the torches burn, the bushes sway, and nobody knows about the statue: it is not there until Dr. Kilroy sees it.
 // x runs along the bridge towards the arch, see play.js.
-import { THREE, Kit, canvasTexture, print } from './models.js';
-import { mapPrint } from './prints.js';
-import { runner, stride, magnifier } from './cast.js';
+import { THREE, canvasTexture } from './models.js';
+import { runner, stride, magnifier, mapTile } from './cast.js';
 import { hinge } from './moving.js';
 import { fireMat, FRAME12 } from './flame.js';
 import { starRing } from './stars.js';
@@ -96,12 +95,7 @@ export class Theft extends Play {
     this.glass = magnifier();
     this.man.armR.grip.add(this.glass);
     // his map, a printed tile, held by its edge in the other hand: it lies along the hole of the C and sticks out of the opening
-    const map = new Kit().ld('3068b', 0xf4f4f0, new THREE.Matrix4().makeScale(0.05, 0.05, 0.05)).build(),
-      face = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.95, 1.95).rotateX(-Math.PI / 2).translate(0, 0.006, 0),
-        print(canvasTexture(1024, 1024, (g) => mapPrint(g, 1024))),
-      );
-    map.add(face);
+    const map = mapTile();
     map.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, READER, 0), V(READER, 0, 0), V(0, 0, -1)));
     this.map = new THREE.Group().add(map);
     this.stars = starRing(2.35, 0.54);

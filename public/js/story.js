@@ -17,7 +17,7 @@ export const STORY = {
     },
     everest: {
       now: 'A temple stands high on Mount Everest. Johnny Thunder has put on his winter coat. Inside is the Golden Sword, and at the door is Ngan Pa.',
-      done: 'Johnny Thunder landed the biplane on Everest, outran Ngan Pa and took the Golden Sword.',
+      done: 'The bridge gave way, and the Aero Nomad came just in time. Then every trap in the temple went off, one of them right under Lord Sinister. Johnny Thunder has the Golden Sword.',
     },
     junchi: {
       now: 'In sight of the Great Wall a red gate stands among the bamboo. The red gem lies there for the taking, or so it looks. Johnny Thunder should keep an eye on the floor, and on whoever is behind the wall.',

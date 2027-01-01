@@ -61,17 +61,18 @@ export const short = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n >= 10000
 export const $ = (s) => document.querySelector(s);
 
 // Everything the pages ask of the server goes through here. The game on GitHub Pages has no server: there web/host.js plays it, in the page around
-// this one, and answers instead. All addresses start at the folder "public", wherever that is.
+// this one, and answers instead. All addresses start at the folder "public", wherever that is. In the page that works without internet they are
+// not places at all: everything is inside that page (tools/offline/unpack.js), and it fills in the pictures and the pages itself.
 const own = (() => {
   try {
     for (let w = window; ; w = w.parent) if (w.gameHost || w === w.parent) return w.gameHost;
   } catch {} // in a frame on somebody else's page
 })();
-export const asset = (path) => new URL('..' + path, import.meta.url).href; // the address of a picture, a sound or a page
+export const asset = (path) => own?.asset?.(path) || new URL('..' + path, import.meta.url).href; // the address of a picture, a sound or a page
 export const load = (path, options) => own?.answer(path) || fetch(asset(path), options);
-export const openPage = (frame, path) => (frame.src = path ? asset(path) : 'about:blank');
-export const tell = (page, word) => page.postMessage(word, location.origin);
-export const heard = (e, word) => e.origin === location.origin && e.data === word;
+export const openPage = (frame, path) => (own?.open ? own.open(frame, path) : (frame.src = path ? asset(path) : 'about:blank'));
+export const tell = (page, word) => page.postMessage(word, own ? '*' : location.origin); // a page from a phone's own memory has no origin
+export const heard = (e, word) => (own || e.origin === location.origin) && e.data === word;
 
 // Each browser keeps one random id. It is how a phone owns its tickets, and how the attendant can lock the main screen and deck.
 export const PHONE = !!own || new URLSearchParams(location.search).has('phone');

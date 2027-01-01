@@ -16,6 +16,7 @@ import { Acts } from './acts.js';
 import { Theft } from './theft.js';
 import { Hideout } from './hideout.js';
 import { Passage } from './passage.js';
+import { Summit } from './summit.js';
 import { mix, canvas } from './util.js';
 
 const V = (a) => new THREE.Vector3(...a);
@@ -245,12 +246,12 @@ export class Stage {
     document.body.classList.toggle('fly', !!R.flight);
     // the LEGO models that were added on the scene editor
     if (!R.flight)
-      modelsOf(R.id).then((list) => {
+      this.ready = modelsOf(R.id).then((list) => {
         if (this.set !== set || !list.length) return;
         set.group.add(...list);
-        set.nature?.settle(list, set.hide.includes('plate'));
+        set.settle(list, set.hide.includes('plate'));
         const m = !R.party && list.find((o) => o.userData.moving);
-        if (m) this.play = new { jungle: Theft, yeti: Hideout, junchi: Passage }[R.id](this, m.userData.moving);
+        if (m) this.play = new { jungle: Theft, yeti: Hideout, everest: Summit, junchi: Passage }[R.id](this, m.userData.moving);
       });
     {
       const u = this.sky.material.uniforms,

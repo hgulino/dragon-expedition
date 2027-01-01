@@ -13,6 +13,7 @@ export class FX {
     this.fly = new Set();
     this.wall = null;
     this.lift = null; // the balloon or the cloud that hides the screen, see liftoff.js
+    this.lens = null; // the picture is seen through binoculars: gives where it is, { top, h }
     this.flash = 0;
     this.flashCol = '255,240,200';
     this.fountain = 0;
@@ -932,6 +933,25 @@ export class FX {
       }
     }
   }
+  // Two round holes in the dark
+  drawLens(g, f) {
+    if (!f) return;
+    const { W } = this,
+      r = Math.min(f.h * 0.49, W * 0.29),
+      d = r * 0.68,
+      a = Math.acos(d / r),
+      y = f.top + f.h / 2;
+    g.beginPath();
+    g.arc(W / 2 - d, y, r, a, 2 * Math.PI - a);
+    g.arc(W / 2 + d, y, r, Math.PI + a, 3 * Math.PI - a);
+    g.closePath();
+    g.strokeStyle = 'rgba(0,0,0,.35)';
+    g.lineWidth = r * 0.07;
+    g.stroke();
+    g.rect(0, f.top - 2, W, f.h + 4);
+    g.fillStyle = '#000';
+    g.fill('evenodd');
+  }
   draw(g) {
     for (const [i, x, y, z] of this.found || []) this.shine(g, SPR['loot' + i], x, y, z, (this.time || 0) * 0.32 + i * 0.17);
     this.drawDrift(g);
@@ -965,6 +985,7 @@ export class FX {
     }
     for (const o of this.fly) o.draw(g, o.x, o.y, o.t);
     this.drawTrap(g);
+    if (this.lens) this.drawLens(g, this.lens());
     drawLift(g, this);
     if (this.flash > 0) {
       g.fillStyle = `rgba(${this.flashCol},${this.flash})`;

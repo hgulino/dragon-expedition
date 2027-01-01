@@ -17,7 +17,7 @@ export const HIDE = {
   lanterns: 'Hanging lanterns',
   pedestal: 'Step in the middle',
   plate: 'LEGO baseplate',
-  nature: 'Grass, bamboo and ripples (Jun-Chi)',
+  nature: 'Grass, bamboo, ripples (Jun-Chi), loose stones (Everest)',
 };
 export const PARTY = {};
 // Luck, Speed and Strength of the card in play at stop i. inside: in the bonus, where the monster's card has taken over
@@ -108,13 +108,13 @@ export const REGIONS = [
     letters: [0xffc860, 0x7fc4f0, 0xf6fbff, 0xc86ae0],
     dim: '#7a66e8',
     tile: ['#6a6ab0', '#1a1a44'],
-    photo: [50, 0.36, 0],
-    sky: { top: 0x071030, mid: 0x27448a, low: 0x9fb4e0, sun: 0xf4f8ff, key: 0xdce8ff, rim: 0x6ff0c8, amb: 0.95, aurora: 1 },
-    fog: [0x7f98cc, 0.012],
-    floor: 0xdfe8f4,
+    photo: [149.54, 0.1141, 0, 2], // painted by tools/everest-backdrop.mjs
+    sky: { top: 0x2f9ed8, mid: 0x8fdcf2, low: 0xe8f8fd, sun: 0xffffff, key: 0xfff6e6, rim: 0xbfe6ff, amb: 1.0 },
+    fog: [0xb8dcea, 0.005],
+    floor: 0xe6eef4,
     reel: ['#23306c', '#070a22'],
     glow: '#c8d8ff',
-    weather: { kind: 'snow', n: 0.7, wind: 2, fall: 2.2 },
+    weather: { kind: 'snow', n: 0.5, wind: 2, fall: 2.2 },
     sound: 'wind',
   },
   {

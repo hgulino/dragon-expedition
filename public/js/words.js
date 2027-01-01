@@ -42,8 +42,8 @@ export const bubble = (text, X, Y, ms) => {
   setTimeout(() => e.classList.add('out'), ms - 180);
   setTimeout(() => e.remove(), ms);
 };
-// What somebody is thinking of: a picture in the same balloon, with little bubbles down to his head
-export const thought = (pic, X, Y, ms) => {
+// What somebody is thinking of: a picture in the same balloon, with little bubbles down to his head. wide: of the picture, in hundredths of the screen's short side
+export const thought = (pic, X, Y, ms, wide = 15) => {
   for (const o of document.querySelectorAll('.bubble')) o.remove();
   const e = document.createElement('div'),
     p = document.createElement('span'),
@@ -53,7 +53,7 @@ export const thought = (pic, X, Y, ms) => {
   c.width = pic.width;
   c.height = pic.height;
   c.getContext('2d').drawImage(pic, 0, 0);
-  c.style.width = u * 15 + 'px';
+  c.style.width = u * wide + 'px';
   p.append(c);
   e.append(p);
   e.style.fontSize = u * 2.5 + 'px';

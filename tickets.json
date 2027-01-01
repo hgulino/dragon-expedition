@@ -489,18 +489,18 @@
       "first": 1798560877031,
       "last": 1798820357677,
       "game": {
-        "credits": 61128120,
+        "credits": 8252,
         "bet": {
-          "lines": 25,
-          "mult": 5,
-          "denom": 10000
+          "lines": 10,
+          "mult": 1,
+          "denom": 10
         },
-        "major": 10050.150000000005,
-        "region": 4,
+        "major": 10068.350000000017,
+        "region": 3,
         "grandLeft": 1,
         "handpay": null,
         "pending": null,
-        "nextId": 1522,
+        "nextId": 1585,
         "dry": [],
         "rules": 2,
         "power": [
@@ -508,14 +508,14 @@
           10,
           10
         ],
-        "played": 71,
+        "played": 45,
         "phone": null,
         "wins": [],
         "stats": {
-          "spins": 1512,
-          "features": 119,
+          "spins": 1574,
+          "features": 123,
           "grands": 0,
-          "lucks": 37
+          "lucks": 41
         },
         "spun": true,
         "warped": false,

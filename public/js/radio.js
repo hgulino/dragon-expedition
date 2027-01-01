@@ -17,13 +17,25 @@ let info = null,
   next = null; // the record that goes on next. It is fetched while the one before it plays
 const wax = {}, // the records themselves as Int16
   coming = {};
+// The samples of a record. The page that works without internet has them packed (tools/offline/flac.js), and the browser unpacks that.
+async function samples(b) {
+  if (new Uint8Array(b, 0, 1)[0] === 82) return new Int16Array(b, 44); // R: the WAV file as it is
+  const x = (await new OfflineAudioContext(1, 1, RATE).decodeAudioData(b)).getChannelData(0),
+    out = new Int16Array(x.length);
+  for (let i = 0; i < x.length; i++) {
+    if (i % 2e5 === 0) await new Promise((r) => setTimeout(r)); // a part at a time, or the picture stops
+    out[i] = Math.round(x[i] * 32768);
+  }
+  return out;
+}
 const fetchSong = (s) =>
   (coming[s] ||= load(`/audio/radio/${s}.wav`)
     .then((r) => {
       if (!r.ok) throw Error('no ' + s);
       return r.arrayBuffer();
     })
-    .then((b) => (wax[s] = new Int16Array(b, 44)))
+    .then(samples)
+    .then((x) => (wax[s] = x))
     .catch((e) => {
       delete coming[s];
       console.warn('Bonus song:', e.message);

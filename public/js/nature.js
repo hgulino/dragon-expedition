@@ -4,11 +4,10 @@
 // looks the other way, so there is some of everything behind it too.
 import { THREE } from './models.js';
 import { rng, clamp, mix } from './util.js';
-import { asset, PHONE } from './core.js';
+import { PHONE } from './core.js';
+import { buildGround, buildClods, settler, clearer, LOW } from './ground.js';
 
-const LOW = -0.34, // how high the ground lies, until a model brings it up
-  TILE = 12, // studs: the size of the dirt picture
-  // Patches of grass: [x, z, how far it spreads, how many blades, how long]
+const // Patches of grass: [x, z, how far it spreads, how many blades, how long]
   GRASS = [
     [-6.2, -15.6, 2.7, 400, 6.2],
     [-10.6, -13.6, 2.4, 300, 5.0],
@@ -77,97 +76,19 @@ export function buildNature(hide) {
     pick = (f) => (r() * 2 - 1) * f;
   group.position.y = LOW;
 
-  // ---------- dirt ----------
-  const plane = new THREE.PlaneGeometry(200, 60, 160, 64).rotateX(-Math.PI / 2),
-    at = plane.attributes.position,
-    shade = new Float32Array(at.count * 3);
-  for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i),
-      z = at.getZ(i);
-    at.setY(i, rise(x, z));
-    let dark = 0; // in the grass
-    if (!hide) for (const [gx, gz, far] of GRASS) dark = Math.max(dark, 1 - Math.hypot(x - gx, z - gz) / (far * 1.25));
-    shade.fill((0.95 + 0.16 * lumps(x * 0.5 + 9, z * 0.5)) * (1 - 0.55 * clamp(dark * 1.6)), i * 3, i * 3 + 3);
-  }
-  plane.setAttribute('color', new THREE.BufferAttribute(shade, 3));
-  plane.computeVertexNormals();
-  const picture = (name, colour) => {
-      const t = new THREE.TextureLoader().load(asset(`/art/bg/${name}.webp`));
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(200 / TILE, 60 / TILE);
-      t.anisotropy = 8;
-      if (colour) t.colorSpace = THREE.SRGBColorSpace;
-      return t;
-    },
-    dirt = new THREE.MeshLambertMaterial({ map: picture('dirt', true), normalMap: picture('relief'), color: 0xc49a84, vertexColors: true });
-  // The same picture twice, in two sizes and directions, changing from one to the other: so nobody sees that it repeats
-  dirt.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <map_fragment>',
-      `vec2 q = vMapUv * ${TILE}.;
-      diffuseColor *= mix( texture2D( map, vMapUv ), texture2D( map, vMapUv.yx * vec2( .61, -.61 ) + .37 ), smoothstep( -.35, .35, sin( q.x * .37 + 1.9 * sin( q.y * .29 ) ) * sin( q.y * .41 + 1.3 * sin( q.x * .23 + 2. ) ) ) );`,
-    );
-  };
-  const ground = new THREE.Mesh(plane, dirt);
-  ground.receiveShadow = true;
+  const ground = buildGround({
+      crumbs: 'dirt',
+      color: 0xc49a84,
+      rise,
+      shade(x, z) {
+        let dark = 0; // in the grass
+        if (!hide) for (const [gx, gz, far] of GRASS) dark = Math.max(dark, 1 - Math.hypot(x - gx, z - gz) / (far * 1.25));
+        return (0.95 + 0.16 * lumps(x * 0.5 + 9, z * 0.5)) * (1 - 0.55 * clamp(dark * 1.6));
+      },
+    }),
+    out = { group, ground, update() {}, clear: () => () => {} };
   group.add(ground);
-  const out = { group, ground, update() {}, clear: () => () => {} };
-  // Models have been put here. Nothing grows where they stand, and they lie in their own shade. bare: there is no baseplate, so the dirt comes up
-  // to the lowest one. In the scene editor they can be moved again after that.
-  const dim = new Uint8Array(64 * 64 * 4),
-    edge = (i) => {
-      const k = clamp((Math.min(i, 63 - i) - 2) / 22);
-      return k * k * (3 - 2 * k);
-    };
-  for (let i = 0; i < 4096; i++) dim[i * 4 + 3] = 255 * edge(i % 64) * edge(i >> 6);
-  const shape = new THREE.DataTexture(dim, 64, 64);
-  shape.magFilter = THREE.LinearFilter;
-  shape.needsUpdate = true;
-  const soft = new THREE.MeshBasicMaterial({ map: shape, transparent: true, opacity: 0.75, depthWrite: false });
-  let undo = () => {};
-  out.settle = (models, bare) => {
-    undo();
-    for (const m of models) for (const q of m.children.filter((c) => c.userData.shade)) q.removeFromParent(); // from before the place was built again
-    const places = models.map((m) => {
-        m.updateWorldMatrix(true, true);
-        const back = m.matrixWorld.clone().invert(),
-          box = new THREE.Box3();
-        m.traverse((q) => {
-          if (!q.isMesh) return;
-          if (!q.geometry.boundingBox) q.geometry.computeBoundingBox();
-          box.union(q.geometry.boundingBox.clone().applyMatrix4(back.clone().multiply(q.matrixWorld)));
-        });
-        return { back, box, size: m.getWorldScale(new THREE.Vector3()).x, low: box.min.clone().applyMatrix4(m.matrixWorld).y };
-      }),
-      v = new THREE.Vector3(),
-      shades = [],
-      grow = out.clear((x, z, room) =>
-        places.some(({ back, box, size }) => {
-          v.set(x, 0, z).applyMatrix4(back);
-          const e = room / size;
-          return v.x > box.min.x - e && v.x < box.max.x + e && v.z > box.min.z - e && v.z < box.max.z + e;
-        }),
-      );
-    undo = () => {
-      grow();
-      for (const m of shades) {
-        m.removeFromParent();
-        m.geometry.dispose();
-      }
-      group.position.y = LOW;
-    };
-    if (!bare || !models.length) return;
-    group.position.y = clamp(Math.min(...places.map((p) => p.low)), LOW, 0.3) - 0.01;
-    for (const [i, { box }] of places.entries()) {
-      const w = box.max.x - box.min.x,
-        d = box.max.z - box.min.z,
-        under = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.55, d * 1.55).rotateX(-Math.PI / 2), soft);
-      under.position.set((box.min.x + box.max.x) / 2, box.min.y + 0.02, (box.min.z + box.max.z) / 2);
-      under.userData.shade = true;
-      models[i].add(under);
-      shades.push(under);
-    }
-  };
+  settler(out);
   if (hide) return out;
 
   // ---------- grass ----------
@@ -385,50 +306,12 @@ export function buildNature(hide) {
   other.position.z = 11.5;
   group.add(near, other);
 
-  // ---------- clods ----------
-  const clod = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), 620);
-  for (let i = 0; i < clod.count; i++) {
-    const wide = i % 3 === 0,
-      x = wide ? pick(44) : 2 + pick(17),
-      z = wide ? pick(27) : -5 + pick(13),
-      size = 0.045 + 0.13 * r() ** 4 * (wide ? 2 : 1.4);
-    o.position.set(x, rise(x, z), z);
-    o.rotation.set(r() * 6, r() * 6, r() * 6);
-    o.scale.set(size * (0.9 + 0.8 * r()), size * (0.6 + 0.4 * r()), size * (0.8 + 0.5 * r()));
-    o.updateMatrix();
-    clod.setMatrixAt(i, o.matrix);
-    const v = 0.5 + 0.9 * r();
-    clod.setColorAt(i, sRGB(0.36 * v, 0.225 * v, 0.165 * v));
-    lots.push([clod, i, x, z, 0.25]);
-  }
-  clod.receiveShadow = true;
-  group.add(clod);
+  group.add(buildClods({ n: 620, r, rise, lots, tint: [0.36, 0.225, 0.165] }));
+  clearer(out, lots, list);
 
   out.update = (t, gust) => {
     time.value = t;
     wind.value = gust;
-  };
-  // Nothing grows or lies where taken(x, z, room) says so. Gives what puts it all back.
-  const nothing = new THREE.Matrix4().makeScale(0, 0, 0);
-  out.clear = (taken) => {
-    const gone = [],
-      cut = list.filter((m) => m.visible && taken(...m.userData.at)),
-      set = (m, i, as) => {
-        m.setMatrixAt(i, as);
-        m.instanceMatrix.needsUpdate = true;
-      };
-    for (const [m, i, x, z, room] of lots)
-      if (taken(x, z, room)) {
-        const was = new THREE.Matrix4();
-        m.getMatrixAt(i, was);
-        gone.push([m, i, was]);
-        set(m, i, nothing);
-      }
-    for (const m of cut) m.visible = false;
-    return () => {
-      for (const q of gone) set(...q);
-      for (const m of cut) m.visible = true;
-    };
   };
   return out;
 }
