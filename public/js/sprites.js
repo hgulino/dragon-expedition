@@ -11,7 +11,7 @@ import { Dragon } from './dragon.js';
 import { REGIONS, STUDS } from './regions.js';
 import { tornPath, trace } from './parchment.js';
 import { dragonShape } from './boxmap.js';
-import { buildLoot } from './treasure.js';
+import { buildLoot, buildGem } from './treasure.js';
 import { cardFront, factorIcon } from './cards.js';
 import { canvas } from './util.js';
 import { aeroBalloon } from './flight.js';
@@ -147,7 +147,7 @@ function frost(src, card) {
   }
 }
 // Gold and gems catch the light: a soft band slides across, then points on the brightest edges twinkle. Drawn additively on top.
-const SHINY = { scimitar: 'gold', shield: 'gold', helmet: 'gold', sword: 'gold', ruby: 'gem' },
+const SHINY = { scimitar: 'gold', shield: 'gold', helmet: 'gold', sword: 'gold' },
   GF = 22;
 function glint(src, kind, size = 144) {
   const small = canvas(48),
@@ -312,7 +312,7 @@ function bakeRocks() {
   key.color.set(warm[0]);
   rim.color.set(warm[1]);
   scene.environmentIntensity = sky;
-  SPR.dust = Array.from({ length: 4 }, () => {
+  const cloud = (snow) => () => {
     const c = canvas(160),
       g = c.getContext('2d');
     for (let i = 0; i < 16; i++) {
@@ -323,13 +323,15 @@ function bakeRocks() {
         z = 18 + Math.random() * 24,
         G = g.createRadialGradient(x, y, 0, x, y, z),
         v = 150 + Math.random() * 46;
-      G.addColorStop(0, `rgba(${v + 14},${v},${v - 24},.34)`);
-      G.addColorStop(1, `rgba(${v},${v - 12},${v - 34},0)`);
+      G.addColorStop(0, snow ? `rgba(${v + 45},${v + 52},${v + 59},.42)` : `rgba(${v + 14},${v},${v - 24},.34)`);
+      G.addColorStop(1, snow ? `rgba(${v + 30},${v + 42},${v + 56},0)` : `rgba(${v},${v - 12},${v - 34},0)`);
       g.fillStyle = G;
       g.fillRect(0, 0, 160, 160);
     }
     return c;
-  });
+  };
+  SPR.dust = Array.from({ length: 4 }, cloud(false));
+  SPR.powder = Array.from({ length: 4 }, cloud(true));
 }
 // Johnny's hands on the edges of the map, seen like on the set boxes: grips upright, sleeves coming at the viewer. SPR.hands = [left, right]
 export const HAND = { size: 720, tilt: 0.62, yaw: 0.42, roll: 1.75, lean: 0.12, far: 5.2, span: 3.6 };
@@ -588,13 +590,18 @@ export async function initSprites() {
   bakeRocks();
   bakeHands();
   // small copies of the six cards, for the trail
-  SPR.cards = [];
-  for (const R of REGIONS) {
+  const small = (src) => {
     const c = canvas(195, 300),
       g = c.getContext('2d');
     g.imageSmoothingQuality = 'high';
-    g.drawImage(cardFront(R, figure(R.skins.emperor)), 0, 0, 195, 300);
-    SPR.cards.push(c);
+    g.drawImage(src, 0, 0, 195, 300);
+    return c;
+  };
+  SPR.cards = [];
+  SPR.heroes = [];
+  for (const [i, R] of REGIONS.entries()) {
+    SPR.cards[i] = small(cardFront(R, figure(R.skins.emperor)));
+    if (R.hero) SPR.heroes[i] = small(cardFront(R, figure(R.skins.explorer), R.hero));
     await new Promise((d) => setTimeout(d));
   }
   await bakeWheel();
@@ -638,6 +645,8 @@ const POSE = {
   sinister: [-0.2, -2.3, 0.12],
   nganpa: [-0.2, -2.3, 0.12],
   emperor: [-0.35, -0.35, 0.1],
+  kilroy: [-0.45, -2.45, 0.12],
+  pippinWinter: [-0.4, -0.4, 0.16],
 };
 function figure(id) {
   const q = CAST[id](),
@@ -702,6 +711,11 @@ export async function bakeRegion(i, progress) {
     progress?.(++n / 12);
   };
   const pic = (id) => {
+    if (id === 'passage') {
+      const k = new Kit();
+      LANDMARK.junchi(k);
+      return [k.build(), {}];
+    }
     if (!CAST[id]) return [GEAR[id](), { shiny: SHINY[id] }];
     const q = CAST[id]();
     if (q.lens) q.armR.rotation.x = -0.9; // the camera held low, clear of her face
@@ -715,11 +729,11 @@ export async function bakeRegion(i, progress) {
   if (R.flight) return; // only the pilot takes the villain's place on the reels
   for (const [j, ch] of ['A', 'K', 'J', 'Q'].entries()) await step(ch, buildLetter(ch, R.letters[j], ice), { yaw: -0.22 });
   await step('orb', buildChest(), { yaw: -0.2, tilt: 0.42, halo: true });
-  const k = new Kit();
-  LANDMARK[R.id](k);
-  await step('gate', k.build(), {});
+  await step('gate', buildGem(R.gem), { yaw: -0.2, halo: true, shiny: 'gem' });
   if (!R.party) {
     SPR.card = cardFront(R, figure(R.skins.emperor));
+    await new Promise((d) => setTimeout(d));
+    SPR.heroCard = R.hero && cardFront(R, figure(R.skins.explorer), R.hero);
     await new Promise((d) => setTimeout(d));
     await bakeRunner(R);
     await new Promise((d) => setTimeout(d));

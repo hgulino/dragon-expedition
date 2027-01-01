@@ -377,35 +377,44 @@ export function settle() {
   song(null);
   put('base', false);
 }
-// One place left in Hold & Spin: the band is scratched off, and after a moment of silence only its drummer plays.
+// One place left in Hold & Spin: on the next beat the band stops and only its drummer plays on. A spin without luck scratches him off the record.
 export const lastPlace = {
   on() {
     if (!ctx || !radio?.has('hold')) return;
-    const s = radio.live ? radio.scratch() : 0;
+    const me = radio.live,
+      wait = me ? Math.max(0.02, Math.min(0.6, radio.when(me, radio.beat(me, ctx.currentTime) + 1) - ctx.currentTime)) : 0.05;
+    drums.start(...radio.record('hold'), wait, radio.speed('hold'));
+    if (me) radio.drop(me, wait);
     silence();
     queued = null;
-    drums.start(...radio.record('hold'), ctx.currentTime + s + 0.35);
     song('Sing Sing Sing, drummer only', 'last place');
   },
   build(ms) {
     drums?.build(ms / 1000);
-    if (drums?.on) heard({ cue: 'last place: drum roll', file: 'Sing Sing Sing, drum solo', v: T('hold.drums'), secs: ms / 1000 });
   },
-  cut: () => drums?.cut(),
-  rest: () => drums?.rest(),
+  hit: () => drums?.stop(),
+  // again: there is another spin, so he starts once more
+  miss(again) {
+    if (!drums?.on) return;
+    const s = drums.scratch();
+    quiet = ctx.currentTime + s + 0.2;
+    heard({ cue: 'last place: nothing landed', file: 'record scratch', secs: s });
+    if (again) drums.start(...radio.record('hold'), s + 0.2, radio.speed('hold'));
+  },
   // band: the rest of the band comes back in, right where it does after that solo
   off(band) {
-    if (!drums?.on) return;
+    if (!drums) return;
     drums.stop();
     if (!band || track !== 'hold') return;
     if (files['music-hold-' + region] || files['music-hold']) put('hold', false);
     else {
-      radio.start('hold', radio.record('hold')[0].drums.band);
+      radio.start('hold', radio.record('hold')[0].drums.band, Math.max(0, quiet - ctx.currentTime));
       song('the old radio: hold', 'bonus song');
     }
   },
 };
 let drums = null,
+  quiet = 0, // until when the needle is still being dragged off
   radio = null,
   queued = null,
   hold = 0,

@@ -1,31 +1,31 @@
 /* The two kinds of lettering in the 2002-03 building instructions: bold Helvetica for numbers and labels, hand-drawn comic capitals for the action. */
 @font-face {
   font-family: Label;
-  src: url(/art/fonts/label.ttf);
+  src: url(art/fonts/label.ttf);
   font-weight: 400 900;
   font-display: block;
 }
 @font-face {
   font-family: Bubble;
-  src: url(/art/fonts/meanwhile.ttf);
+  src: url(art/fonts/meanwhile.ttf);
   font-weight: 400 900;
   font-display: block;
 }
 @font-face {
   font-family: Shout;
-  src: url(/art/fonts/meanwhile-shout.ttf);
+  src: url(art/fonts/meanwhile-shout.ttf);
   font-weight: 400 900;
   font-display: block;
 }
 @font-face {
   font-family: Ad;
-  src: url(/art/fonts/ad.ttf);
+  src: url(art/fonts/ad.ttf);
   font-weight: 400 900;
   font-display: block;
 }
 @font-face {
   font-family: Title;
-  src: url(/art/fonts/title.ttf);
+  src: url(art/fonts/title.ttf);
   font-weight: 400 900;
   font-display: block;
 }
@@ -625,6 +625,165 @@ body:not(.wide) #jps .major {
 @keyframes glint {
   to {
     background-position: -30% 0;
+  }
+}
+/* the monster's entrance, in the middle of a film (intro.js) */
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+  background: #140806;
+  --edge: 1vmin;
+  --h: min(80vh, 62vw); /* the card */
+}
+#intro .rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260vmax;
+  height: 260vmax;
+  margin: -130vmax;
+  background:
+    radial-gradient(circle at 50% 50%, #fffbe6 0, var(--glow, #ffb84a) 16%, #0000 34%),
+    repeating-conic-gradient(from 3deg at 50% 50%, #d8431c 0 7.5deg, #f59a1f 7.5deg 15deg);
+  animation: introrays 30s linear infinite;
+}
+#intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, #0000 35%, #1a0602d9 100%);
+  z-index: 0;
+}
+#intro .who {
+  position: absolute;
+  z-index: 1;
+  right: 1vw;
+  top: -2vh;
+  height: 108vh;
+  width: 62vw;
+}
+#intro .who canvas {
+  position: absolute;
+  height: 100%;
+  left: 50%;
+  translate: -50% 0;
+  filter: drop-shadow(0.5vmin 0 0 #fff) drop-shadow(-0.5vmin 0 0 #fff) drop-shadow(0 0.5vmin 0 #fff) drop-shadow(0 -0.5vmin 0 #fff)
+    drop-shadow(1.2vmin 1.6vmin 0 #1a0602);
+}
+#intro .pair {
+  position: absolute;
+  z-index: 2;
+  left: 6vw;
+  top: calc(47vh - var(--h) / 2);
+  height: var(--h);
+  aspect-ratio: 780/1200;
+  rotate: -7deg;
+  perspective: 220vmin;
+}
+#intro .pair > div {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+#intro .pair canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  border-radius: 7.9%/5.2%;
+  box-shadow:
+    0 0 0 0.6vmin #fff,
+    2vmin 2.6vmin 0 0.4vmin #1a0602b0;
+}
+#intro .back {
+  transform: rotateY(180deg);
+}
+#intro .says {
+  position: absolute;
+  z-index: 3;
+  right: 3vw;
+  bottom: 5vh;
+  text-align: right;
+  white-space: nowrap;
+  rotate: -4deg;
+  font-family: Ad, Title, sans-serif;
+}
+#intro .says b {
+  display: block;
+  position: relative;
+  font-weight: 400;
+  font-size: min(25vh, 13vw);
+  line-height: 0.95;
+}
+#intro .says i {
+  font-style: normal;
+  display: block;
+  color: #ffd21e;
+}
+#intro .says i:first-child {
+  position: absolute;
+  inset: 0;
+  color: #1a0602;
+  -webkit-text-stroke: 0.17em #1a0602;
+  text-shadow: 0.05em 0.07em 0 #1a0602;
+}
+#intro .says i + i {
+  position: relative;
+}
+#intro .says span {
+  display: inline-block;
+  background: #1a0602;
+  color: #fff;
+  font-size: min(6.4vh, 3.6vw);
+  padding: 0.3em 0.8em 0.35em;
+  margin-top: 0.3em;
+}
+#intro.hit {
+  animation: introhit 0.28s linear;
+}
+@media (max-aspect-ratio: 1/1) {
+  #intro {
+    --h: min(52vh, 92vw);
+  }
+  #intro .who {
+    right: -6vw;
+    top: 2vh;
+    height: 62vh;
+    width: 100vw;
+  }
+  #intro .pair {
+    left: 5vw;
+    top: auto;
+    bottom: 5vh;
+  }
+  #intro .says {
+    bottom: 7vh;
+    right: 4vw;
+  }
+  #intro .says b {
+    font-size: 14vw;
+  }
+  #intro .says span {
+    font-size: 4.6vw;
+  }
+}
+@keyframes introrays {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes introhit {
+  0%,
+  50% {
+    translate: -1.2vmin 1vmin;
+  }
+  25%,
+  75% {
+    translate: 1.2vmin -0.8vmin;
   }
 }
 #offline {
@@ -1410,6 +1569,22 @@ ol.board span {
 .story #trail,
 .story #now {
   opacity: 0;
+}
+/* a story on the way into a bonus is shown like a film */
+#curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+body.film {
+  background: #000;
+}
+.film #hud > :not(#logo),
+.film.wide #logo {
+  visibility: hidden;
 }
 /* light sweeping over the prize */
 s.shine {

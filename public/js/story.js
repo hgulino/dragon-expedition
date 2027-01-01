@@ -28,7 +28,7 @@ export const STORY = {
       done: 'Chang Wu lost the Golden Helmet, and the stone guardian woke up.',
     },
   },
-  end: 'What happens when all six treasures reach the stone guardian? Finish the bonus at Dragon Fortress and see. There is a celebration afterwards, with one last wheel for extra studs, and then your ticket.',
+  end: 'The three gems showed the way to the golden shield, sword and helmet. What happens when those reach the stone guardian? Finish the bonus at Dragon Fortress and see. There is a celebration afterwards, with one last wheel for extra studs, and then your ticket.',
 };
 export const NAMES = {
   tygurah: 'Tygurah',
@@ -58,7 +58,7 @@ export const NAMES = {
   skull: 'Skull',
   strawGuard: 'Passage guard',
   lantern: 'Lantern',
-  ruby: 'Red gem',
+  passage: 'The passage',
   statue: 'Stone guardian',
   helmet: 'Golden Helmet',
   map: 'Treasure map',

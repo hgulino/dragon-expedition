@@ -1,7 +1,7 @@
 // Real LEGO part shapes from the LDraw Parts Library (CC BY 4.0, authors in art/ldraw.json), packed by tools/ldraw-build.mjs.
 // Each part is a list of pieces, one per colour. c: null means "whatever colour the part is moulded in". Units: 1 stud = 20.
 import { load } from './core.js';
-import * as THREE from '/vendor/three.module.js';
+import * as THREE from '../vendor/three.module.js';
 const P = {};
 export const has = (n) => !!P[n];
 export async function loadParts() {

@@ -4,12 +4,14 @@ import { T, $, tween, wait, skip, PHONE } from './core.js';
 import { bakeRegion, SPR } from './sprites.js';
 import { REGIONS, PARTY, FLIGHT } from './regions.js';
 import { liftOff, throughCloud } from './liftoff.js';
+import { rand } from './util.js';
 import { setRegion as audioRegion, sfx, duck, cry, cut, settle } from './audio.js';
 import { game, reels, fx, logo } from './shared.js';
-import { drawTrail } from './layout.js';
-import { dealCard, now, nowCard, showPower, say, kick, refresh, pips } from './hud.js';
+import { drawTrail, film } from './layout.js';
+import { dealCard, cardUp, now, nowCard, showPower, say, kick, refresh, pips } from './hud.js';
 import { bn, banner, hideBanner, say1, bubble } from './words.js';
 import { low, celebrate } from './bonus.js';
+import { introduce, unmask } from './intro.js';
 import { attracting, stopAttract } from './attract.js';
 
 // Dress the whole screen for a place. The caller hides the change behind the map or a wall.
@@ -18,6 +20,7 @@ export async function enterRegion(i, got = i) {
   game.region = i;
   game.held = got;
   const R = REGIONS[i];
+  game.foe = !R.hero;
   await Promise.all([bakeRegion(i), game.stage.fetch(i)]);
   game.stage.setRegion(i);
   game.stage.warm([game.stage.near.group, game.stage.drg.group]);
@@ -54,6 +57,17 @@ async function enterFlight() {
 }
 // Hides the screen while a bonus is set up behind it: falling stones, or on Mount Everest the balloon that has come for them.
 export async function cover(mid) {
+  const q = game.stage.play;
+  if (!q && !game.foe) await introduce(); // no film without a model of the set
+  if (q && !q.done && !q.running) {
+    await playStory();
+    return fx.trap(async () => {
+      endStory();
+      const ready = mid?.(); // the villain takes his place at once, still seeing stars
+      game.stage.daze();
+      await ready;
+    });
+  }
   if (REGIONS[game.region].id !== 'everest' || game.stage.region.party) return fx.trap(mid);
   if (game.stage.region.flight) return throughCloud(fx, mid);
   say('THE AERO NOMAD! DR. KILROY TO THE RESCUE!');
@@ -62,6 +76,159 @@ export async function cover(mid) {
     await enterFlight();
     await mid?.();
   });
+}
+// In the Jungle and at the Yeti's Hideout the comic from the set's instructions comes first: Dr. Kilroy takes the amber gem (theft.js), Pippin Reed
+// the green one (hideout.js). The stones that hide the screen come down on top of the ending.
+export async function playStory() {
+  const S = game.stage,
+    q = S.play,
+    u = game.L.u,
+    top = (y) => Math.max(game.film.top + u * 7, Math.min(game.film.top + game.film.h - u * 7, y)), // words stay on the picture
+    // a tap on the button hurries to the end: then nobody says a word any more, and only the crash is heard
+    speak = (...a) => skip.active || bubble(...a),
+    shout = (...a) => skip.active || say1(...a),
+    hear = (...a) => skip.active || sfx(...a),
+    hush = () => document.querySelectorAll('.bubble,.comic').forEach((e) => e.remove());
+  const glitter = (x, y) => {
+      hear('gate', 1);
+      for (let i = 0; i < 4; i++) wait(i * 170).then(() => fx.burst(x + rand(-4, 4) * u, y + rand(-4, 3) * u, 9));
+    },
+    roar = (text, x, y) => {
+      if (!skip.active && !cry('roar')) sfx('roar');
+      fx.quake = 0.9;
+      shout(text, x, top(y), 9, -5, 1450, 'ad');
+    },
+    said = {
+      meet: () => {
+        hush();
+        return introduce();
+      },
+      say: (text, at, ms) => speak(text, at()[0], top(at()[1]), ms),
+      word: (text, at, size, tilt, ms) => shout(text, at()[0], top(at()[1]), size, tilt, ms, 'ad'),
+      find: glitter,
+      wake: () => {
+        hush();
+        hear('rumble', 900);
+      },
+    };
+  const TALE = {
+    jungle: () => ({
+      ...said,
+      step: (run) => hear('board', run),
+      rustle: () => hear('bush'),
+      pocket: () => hear('paper'),
+      reveal: () => {
+        hush();
+        skip.active || S.lightning(); // thunder
+      },
+      bump: (x, y) => {
+        hush();
+        hear('slide');
+        shout('Clonk!', x, top(y), 6, -8, 700, 'ad');
+      },
+      clatter: () => hear('board'),
+      drop: () => hear('brick'),
+      grab: (x, y) => {
+        hear('collect', 6, fx.coin);
+        fx.burst(x, y, 16);
+      },
+      roar: (x, y) => roar('Grrrrooooaarrr!', x, y),
+      scream: () => hear('panic', 'kilroy', 0.9),
+      slide: () => hear('slide'),
+      crash: (n, x, y) => {
+        if (skip.active) hush();
+        if (!skip.active || n) sfx(['crack', 'smash'][n]);
+        fx.quake = [0.5, 1.3][n];
+        fx.puff(x, y, 3 + 2 * n, 0.8);
+        shout(['Krrrk!', 'Crash!'][n], x + [u * 14, u * 8][n], top(y + [2, 0][n] * u), [6, 9][n], [-9, -8][n], 1000, 'ad');
+      },
+      stars: () => {
+        if (!skip.active) cry('idle');
+        speak('*Ouch!*', ...q.screen(q.cat.x, q.cat.up + 190, 0), 1700);
+      },
+    }),
+    yeti: () => ({
+      ...said,
+      step: () => hear('snow'),
+      snap: (n, x, y) => {
+        hush();
+        hear('snap', 0);
+        fx.bang('255,255,255', 0.5);
+        shout(n ? '?!' : 'Blitzz!', x + u * (n ? 4 : 9), top(y - u * 3), 7, 7, 900, n ? 'ad' : 'w');
+      },
+      pull: (x, y) => {
+        hear('drawer');
+        shout('Click!', x + u * 9, y - u * 7, 6, -6, 800, 'ad');
+      },
+      grab: (x, y) => {
+        hear('collect', 6, fx.coin);
+        fx.burst(x, y, 16);
+      },
+      creak: () => hear('door', 0.6),
+      shut: () => hear('thud'),
+      swing: (x, y) => {
+        hush();
+        hear('door', 1);
+        shout('Wweerkk!', x, top(y), 8, -7, 1000, 'ad'); // as the hinge does in the comic
+      },
+      open: (x, y) => {
+        sfx('icewall');
+        fx.quake = 1.2;
+        fx.puff(x, y, 6, 1, 'powder');
+        fx.puff(x + u * 9, y, 3, 0.8, 'powder');
+      },
+      roar: (x, y) => roar('Rrrroooaarrr!', x, y),
+      scream: (at) => {
+        hush();
+        hear('scream', 'pippin', 0.9);
+        shout('Aaaaaah!', at()[0], top(at()[1]), 7, 6, 1100, 'w');
+      },
+      stomp: (x, y) => {
+        hear('stomp');
+        fx.quake = 0.5;
+        fx.puff(x, y, 1, 0.5, 'powder');
+      },
+      trip: (x, y) => {
+        hear('flop');
+        fx.puff(x, y, 2, 0.5, 'powder');
+      },
+      blind: (x, y) => {
+        hush();
+        hear('snap', 0.3);
+        fx.bang('255,255,255', 1);
+        shout('Flaaash!', x, top(y - u * 12), 8, -6, 750, 'w');
+      },
+      grumf: (at) => shout('Grumf?!', at()[0], top(at()[1]), 7, 7, 1300, 'ad'),
+      bump: (x, y) => {
+        if (!skip.active) cry('idle');
+        hear('thud');
+        fx.quake = 1.1;
+        fx.puff(x, y - u * 6, 4, 0.7, 'powder');
+        shout('Klonk!', x - u * 8, top(y - u * 16), 7, -9, 1000, 'ad');
+      },
+    }),
+  };
+  document.body.classList.add('story');
+
+  await S.duck(true); // the adventurer leaves the place at the glass and turns up in the scene
+  S.pushIn(false);
+  const lightsUp = await film(true);
+  try {
+    const tale = q.run(TALE[S.region.id]());
+    lightsUp();
+    await tale;
+  } catch (e) {
+    endStory();
+    throw e;
+  }
+}
+function endStory() {
+  if (!game.foe) unmask(); // somebody was in a hurry
+  game.stage.play?.clear();
+  game.stage.away = 0;
+  document.querySelectorAll('.bubble').forEach((e) => e.remove());
+  document.body.classList.remove('story');
+  film(false);
 }
 // The dragon is nowhere to be seen at Dragon Fortress until the finale has set him free.
 export const dragonFree = () => game.region !== 5 || !!reels.region.party;
@@ -74,14 +241,14 @@ export async function travel(to, mid) {
   });
 }
 // Arrival card in the style of the board game's character cards.
-// The place's villain arrives as a face-down card, spins up out of the dark and flips over.
+// The place's villain, or the adventurer where a monster is still hiding, arrives as a face-down card, spins up out of the dark and flips over.
 export async function guardianCard() {
   if (T('map.cardMs') <= 0) return;
   const k = $('#card'),
     spin = k.firstElementChild,
     [front, back] = spin.children;
   for (const [c, src] of [
-    [front, SPR.card],
+    [front, cardUp()],
     [back, (SPR.cardBack ||= cardBack(logo))],
   ]) {
     c.width = src.width;
@@ -121,7 +288,9 @@ export async function guardianCard() {
       if (!hit && t > 0.6) {
         hit = true;
         sfx('stamp');
-        if (!cry('roar')) sfx(game.region === 5 || game.region === 1 || game.region === 3 ? 'laugh' : 'growl');
+        if (!game.foe)
+          sfx('win'); // one of us
+        else if (!cry('roar')) sfx(game.region === 5 || game.region === 1 || game.region === 3 ? 'laugh' : 'growl');
         game.stage.gesture(true);
         fx.bang('255,220,150', 0.4);
         fx.burst(...mid(), 40);
@@ -253,7 +422,7 @@ export async function finale() {
       sfx('roar');
       fx.bang('255,230,150', 1);
       low(true);
-      banner('DRAGON CLAIMED!', '', 'All six treasures united. The expedition is complete!', true);
+      banner('DRAGON CLAIMED!', '', 'Shield, sword and helmet united. The expedition is complete!', true);
       sfx('big');
     },
   });
@@ -277,7 +446,12 @@ export async function leave(mid) {
           mid?.();
           await enterRegion(game.region, game.held);
         })
-      : fx.trap(mid);
+      : fx.trap(async () => {
+          mid?.();
+          game.stage.play?.reset();
+          game.stage.take('hero');
+          unmask(false);
+        });
   skip.off();
   pips(null);
   reels.exitHold();

@@ -37,7 +37,7 @@ export const bubble = (text, X, Y, ms) => {
   const w = e.offsetWidth,
     x = Math.max(w / 2 + 6, Math.min(game.L.W - w / 2 - 6, X));
   e.style.left = x + 'px';
-  e.style.top = Math.max(e.offsetHeight + game.L.u * 3, Y) + 'px';
+  e.style.top = Math.max(e.offsetHeight + (game.film ? game.film.top - game.L.u * 2 : game.L.u * 3), Y) + 'px';
   e.style.setProperty('--tail', Math.max(16, Math.min(84, 50 + ((X - x) / w) * 100)) + '%');
   setTimeout(() => e.classList.add('out'), ms - 180);
   setTimeout(() => e.remove(), ms);

@@ -300,7 +300,8 @@ export class FX {
     await wait(650);
   }
   // a soft cloud of stone dust
-  puff(x, y, n = 1, k = 1) {
+  // kind: 'dust', or 'powder' for snow
+  puff(x, y, n = 1, k = 1, kind = 'dust') {
     const u = this.u;
     for (let i = 0; i < n && this.dust.length < 130; i++)
       this.dust.push({
@@ -311,7 +312,7 @@ export class FX {
         s: rand(9, 17) * u * k,
         a: 0,
         life: rand(0.9, 1.7) * (0.7 + 0.3 * k),
-        img: SPR.dust[Math.floor(rand(0, 4))],
+        img: SPR[kind][Math.floor(rand(0, 4))],
         rot: rand(0, 6),
       });
   }

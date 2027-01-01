@@ -9,6 +9,7 @@ import { makeScores, isPhoneId } from './scores.js';
 import { ROOT, file, load, save, config, validWheel } from './settings.js';
 import { imageType, collect, fetchPicture } from './pictures.js';
 import { serveBuilds } from './builds.js';
+import { shareWithWeb } from './web.js';
 import { addresses, findIp, mainAddress } from './network.js';
 
 import { REGIONS } from '../public/js/regions.js';
@@ -33,8 +34,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
 };
-const PUBLIC = path.join(ROOT, 'public'),
-  THREE = path.join(ROOT, 'node_modules', 'three');
+const PUBLIC = path.join(ROOT, 'public');
 const inside = (dir, p) => {
   const f = path.normalize(path.join(dir, p));
   return f.startsWith(dir + path.sep) ? f : null;
@@ -53,7 +53,7 @@ async function setPrizeImage(req, res) {
       const m = JSON.parse(b.toString('utf8'));
       if (m.remove) {
         config.prizeImage = null;
-        save('config.json', config);
+        saveConfig();
         sync();
         return say(200, { ok: true });
       }
@@ -64,7 +64,7 @@ async function setPrizeImage(req, res) {
     fs.writeFileSync(file(PRIZE + '.tmp'), b);
     fs.renameSync(file(PRIZE + '.tmp'), file(PRIZE));
     config.prizeImage = { type, at: Date.now() };
-    save('config.json', config);
+    saveConfig();
     sync();
     say(200, { ok: true });
   } catch (e) {
@@ -129,11 +129,7 @@ const server = http.createServer((req, res) => {
       ? path.join(PUBLIC, 'index.html')
       : url === '/play' || /^\/t\/\w{1,20}$/.test(url)
         ? path.join(PUBLIC, 'play.html') // "scan to play", and the QR code on a ticket
-        : url.startsWith('/vendor/addons/')
-          ? inside(path.join(THREE, 'examples', 'jsm'), url.slice(15))
-          : url.startsWith('/vendor/')
-            ? inside(path.join(THREE, 'build'), url.slice(8))
-            : inside(PUBLIC, url);
+        : inside(PUBLIC, url);
   if (!f || !fs.existsSync(f) || !fs.statSync(f).isFile()) {
     res.writeHead(404).end('Not found');
     return;
@@ -146,11 +142,6 @@ const server = http.createServer((req, res) => {
     res.writeHead(304, head).end();
     return;
   } // the browser's copy is still good
-  if (url.startsWith('/vendor/addons/')) {
-    // Browsers on older tablets lack import maps, so point "three" at the real file.
-    res.writeHead(200, head).end(fs.readFileSync(f, 'utf8').replace(/from\s+(['"])three\1/g, "from '/vendor/three.module.js'"));
-    return;
-  }
   const size = fs.statSync(f).size,
     m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
   if (m) {
@@ -233,6 +224,7 @@ const of = (g) => (role) => online((c) => c.game === g && (!role || c.role === r
 const loadedState = load('state.json');
 // The best bet for the studs in the purse, shown on the buttons
 const advisor = makeAdvisor(config, () => {
+    shareWithWeb(config, overrides, advisor.table);
     sync();
     tellPhones();
   }),
@@ -469,7 +461,10 @@ const phoneMessages = {
 };
 
 const pinFails = new Map(); // per device address, so nobody can lock the attendant out
-const saveConfig = () => save('config.json', config);
+const saveConfig = () => {
+  save('config.json', config);
+  shareWithWeb(config, overrides, advisor.table);
+};
 const admin = {
   force: (m) => ['hold', 'free', 'grand', 'big', 'luck'].includes(m.kind) && big.play(m.kind),
   clearHandpay: () => {
@@ -573,7 +568,10 @@ const admin = {
       everyone({ t: 'tuning', tuning: tuning() });
     }
   },
-  tuneSave: () => save('tuning.json', overrides),
+  tuneSave: () => {
+    save('tuning.json', overrides);
+    shareWithWeb(config, overrides, advisor.table);
+  },
   tuneReset: (m) => {
     if (m.key) delete overrides[m.key];
     else overrides = {};

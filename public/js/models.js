@@ -1,9 +1,9 @@
 // Everything 3D is built from code, brick by brick. Units: 1 = one stud (8 mm).
-import * as THREE from '/vendor/three.module.js';
+import * as THREE from '../vendor/three.module.js';
 import { changWuFace, changWuBack, changWuTorso } from './prints.js';
 import { part, place } from './ldraw.js';
-import { RoundedBoxGeometry } from '/vendor/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from '/vendor/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { canvas } from './util.js';
 
 export const C = {

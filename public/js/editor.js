@@ -1,6 +1,6 @@
 // The scene editor (/scenes.html): puts LEGO models from Studio or any LDraw program into the places of the game.
 import { THREE } from './models.js';
-import { OrbitControls } from '/vendor/addons/controls/OrbitControls.js';
+import { OrbitControls } from '../vendor/addons/controls/OrbitControls.js';
 import { $, comma } from './core.js';
 import { signIn } from './login.js';
 import { REGIONS, HIDE } from './regions.js';

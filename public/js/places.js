@@ -55,10 +55,10 @@ export const PLACES = {
       ['scarab', 7, 15, 0.2],
     ],
   },
-  // Night watch at the fortress: braziers, banners, patrols and the watchman's clapper.
+  // Night watch at the fortress: banners, patrols and the watchman's clapper.
   fortress: {
     wind: [400, 0.9, 0.06, 0.15],
-    bed: ['fire'],
+    bed: [],
     life: [
       ['clapper', 12, 24, 0.5],
       ['march', 16, 32, 0.5],

@@ -11,19 +11,19 @@
       /* The two kinds of lettering in the 2002-03 building instructions: bold Helvetica for numbers and labels, hand-drawn comic capitals for the action. */
       @font-face {
         font-family: Label;
-        src: url(/art/fonts/label.ttf);
+        src: url(art/fonts/label.ttf);
         font-weight: 400 900;
         font-display: block;
       }
       @font-face {
         font-family: Ad;
-        src: url(/art/fonts/ad.ttf);
+        src: url(art/fonts/ad.ttf);
         font-weight: 400 900;
         font-display: block;
       }
       @font-face {
         font-family: Title;
-        src: url(/art/fonts/title.ttf);
+        src: url(art/fonts/title.ttf);
         font-weight: 400 900;
         font-display: block;
       }
@@ -637,9 +637,9 @@
       <div class="bs"><button></button><button class="alt"></button></div>
     </div>
     <script type="module">
-      import { connect, comma, $, PHONE, openPage, tell, heard, asset } from '/js/core.js';
-      import { STUDS, REGIONS } from '/js/regions.js';
-      import { paperCss } from '/js/parchment.js';
+      import { connect, comma, $, PHONE, openPage, tell, heard, asset } from './js/core.js';
+      import { STUDS, REGIONS } from './js/regions.js';
+      import { paperCss } from './js/parchment.js';
       paperCss();
       let s = null,
         asking = false,

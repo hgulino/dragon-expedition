@@ -2,7 +2,7 @@
 // The suits are sculpted by tools/monster-build.mjs; their printing is drawn here and projected on from the front.
 import { load } from './core.js';
 import { THREE, Kit, plastic } from './models.js';
-import { toCreasedNormals } from '/vendor/addons/utils/BufferGeometryUtils.js';
+import { toCreasedNormals } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { canvas } from './util.js';
 const P = {},
   PX = 320,

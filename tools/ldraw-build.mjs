@@ -24,7 +24,6 @@ const PARTS = [
   '973',
   '973pax',
   '973pa8',
-  '973pa1',
   '973pay',
   '3818',
   '3819',
@@ -53,6 +52,8 @@ const PARTS = [
   '40359a',
   '43892',
   '43894',
+  '11256', // Pippin's hair, for when her hat has gone
+  '3068b', // Dr. Kilroy's map, printed in prints.js
   '40235',
   '43898pa2',
   '6093a', // hats and gear
@@ -75,6 +76,7 @@ const PARTS = [
   '4738a',
   '4739a', // the treasure chest
   '30132', // Lord Sinister's revolver
+  '30152', // Dr. Kilroy's magnifying glass
   '6141', // the studs: plate 1 x 1 round
   '6020',
   '6057', // the girders of the Aero Nomad: ladder with clips, and the rigging it is clipped to

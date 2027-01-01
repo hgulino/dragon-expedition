@@ -44,6 +44,7 @@ export class Acts {
     this.side = 'l';
     this.clapping = this.bow = false;
     this.clapK = this.clapT = 0;
+    this.changing = null;
   } // front: he is close, so he is drawn before the jackpot signs
   get ready() {
     const S = this.S;
@@ -110,6 +111,11 @@ export class Acts {
   // A polite golf clap while the winnings are counted: small, dry and a little grudging.
   applaud(on = true) {
     const v = this.S.villain;
+    if (this.S.heroUp) {
+      // an adventurer is simply glad
+      this.g.cheer = on ? 1 : 0;
+      return;
+    }
     // a human villain comes to the front for it, unless he is there already
     if (v && !v.beast && on && !this.hosting && this.ready && (this.name === 'home' || this.name === 'watch')) {
       this.host();
@@ -256,6 +262,11 @@ export class Acts {
     return on();
   }
   next() {
+    if (this.S.heroUp) {
+      this.since = 0;
+      this.S.heroAct ??= 0;
+      return;
+    }
     if (!this.bag.length) this.bag = this.S.villain.beast ? ['watch'] : ['climb', 'watch'];
     this.play(this.bag.shift());
   }
@@ -386,6 +397,7 @@ export class Acts {
   // Human villains already stand close: they throw from where they are. `this.up` resolves when he is ready.
   // lurk: called while something covers the whole screen, so he is already waiting below the reels when it clears.
   lurk() {
+    this.S.take('boss');
     const v = this.S.villain;
     if (!v?.at || !this.S.frame || this.S.finaleOn) return;
     this.id++;
@@ -400,6 +412,21 @@ export class Acts {
   host() {
     const S = this.S,
       v = S.villain;
+    if (S.heroUp) {
+      // the adventurer makes way first
+      const me = (this.changing = {});
+      this.hosting = true;
+      this.id++;
+      this.name = 'home';
+      this.up = (async () => {
+        await this.step(true);
+        if (this.changing !== me || !S.heroUp) return false;
+        S.take('boss');
+        this.host();
+        return this.up;
+      })();
+      return;
+    }
     this.hosting = true;
     this.up = Promise.resolve(false);
     if (!v?.at || !S.frame || S.finaleOn) return;
@@ -440,6 +467,23 @@ export class Acts {
     if (!this.hosting) return;
     this.hosting = false;
     this.toss = { l: 0, r: 0 };
+    if (this.S.hero) {
+      // the villain goes, and the adventurer is back
+      this.changing = null;
+      if (!this.S.heroUp) {
+        const id = ++this.id;
+        this.name = 'away';
+        this.clapping = false;
+        this.pose({});
+        this.w = 7;
+        this.goal.copy(this.low(this.off));
+        this.letGo(260);
+        await wait(700);
+        if (id !== this.id) return;
+        this.S.take('hero');
+      }
+      return this.back();
+    }
     if (this.name !== 'host') return;
     if (this.S.villain?.beast) {
       const up = this.held;
@@ -666,7 +710,7 @@ export class Acts {
         m.rotation.x += ((v === S.emp ? -1 : -1.13) - s * 0.05 - m.rotation.x) * k;
         m.rotation.y = -s * k * (0.86 - o * (s > 0 ? 0.12 : 0.42));
         m.rotation.z *= 1 - k;
-        if (m.held) m.held.scale.setScalar(Math.max(0.001, 1 - k));
+        if (m.held) m.held.scale.setScalar((m.held.userData.size ??= m.held.scale.x) * Math.max(0.001, 1 - k)); // hidden while he claps
       }
     }
     if (this.clapK) (v.beast ? v.body : v.head).rotation.x += this.clapK * (0.05 + 0.04 * Math.sin(this.clapT * 2.4));

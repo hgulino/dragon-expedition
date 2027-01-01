@@ -139,6 +139,22 @@ export async function preview(what) {
       await wait(6000);
       await enterRegion(back, game.held);
     }
+    if (what === 'theft' || what === 'hideout') {
+      const back = game.region,
+        there = what === 'theft' ? 0 : 2;
+      if (back !== there) await enterRegion(there, game.held);
+      for (let i = 0; i < 60 && !game.stage.play; i++) await wait(50);
+      if (!game.stage.play)
+        say(there ? "NEEDS SET 7412 AT THE YETI'S HIDEOUT (SCENE EDITOR)" : 'NEEDS SET 7411 IN THE JUNGLE (SCENE EDITOR)');
+      else {
+        game.stage.play.reset();
+        await cover(async () => game.stage.acts.lurk());
+        game.stage.acts.host();
+        await wait(9000);
+        if (back === there) await enterRegion(there, game.held);
+      }
+      if (back !== there) await enterRegion(back, game.held);
+    }
     if (what === 'sounds') {
       await roll((n) => say('SOUND: ' + n.toUpperCase()));
     }
@@ -231,7 +247,7 @@ export async function preview(what) {
           },
           drumRoll,
         );
-        if (!list.length) lastPlace.rest();
+        if (!list.length) lastPlace.miss(true);
         await wait(700);
       }
       lightsUp(true);

@@ -1,6 +1,7 @@
 // LEGO models that were added to the places on the scene editor. The server keeps them; see server/builds.js and bake.js.
 import { THREE, plastic, golden } from './models.js';
 import { load } from './core.js';
+import { takeApart } from './moving.js';
 
 export const clear = new THREE.MeshStandardMaterial({
   vertexColors: true,
@@ -60,10 +61,12 @@ export const stand = (o, i) => {
   o.rotation.y = (i.turn * Math.PI) / 180;
   o.scale.setScalar(i.size);
 };
-const fetchShape = (i) =>
-  (shapes[i.id + i.v] ||= load(`/builds/${i.id}.bin?v=${i.v}`)
+const fetchShape = (i, kind = 'bin') =>
+  (shapes[i.id + i.v + kind] ||= load(`/builds/${i.id}.${kind}?v=${i.v}`)
     .then((r) => (r.ok ? r.arrayBuffer() : null))
     .catch(() => null));
+// The model a place's own scene is played on, if somebody built it, by set number. Only there is a model taken apart.
+const PLAYED = { jungle: 7411, yeti: 7412 };
 
 // Everything that was added to a place. Asked for early, while the map is up; then it is there at once.
 export async function modelsOf(place) {
@@ -73,7 +76,17 @@ export async function modelsOf(place) {
       items.map(async (i) => {
         const buf = await fetchShape(i);
         if (!buf) return null;
-        const o = unpack(buf);
+        let o = null;
+        if (PLAYED[place]) {
+          const raw = await fetchShape(i, 'raw');
+          try {
+            const a = raw && takeApart(raw, buf, place);
+            if (a) (o = a.box).userData.moving = a;
+          } catch (e) {
+            console.warn('This model stands still:', e.message);
+          }
+        }
+        o ||= unpack(buf);
         stand(o, i);
         o.userData.id = i.id;
         return o;

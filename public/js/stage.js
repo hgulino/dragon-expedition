@@ -4,7 +4,7 @@ import { Dragon } from './dragon.js';
 import { modelsOf, hidden } from './builds.js';
 import { loadFlight } from './flight.js';
 import { gesture } from './gestures.js';
-import { RIGS, CAST, runner, stride, brandish, SNAP } from './cast.js';
+import { RIGS, CAST, runner, stride, brandish, magnifier, SNAP } from './cast.js';
 import { statue, shimmer } from './treasure.js';
 import { runFinale } from './finale.js';
 import { runGameOver, fallBits, poseSad, poseRun, poseDoom } from './gameover.js';
@@ -13,7 +13,9 @@ import { REGIONS } from './regions.js';
 import { T, curveOf, tween, wait, asset } from './core.js';
 import { sfx, cry } from './audio.js';
 import { Acts } from './acts.js';
-import { brickFlame, FRAME12 } from './flame.js';
+import { Theft } from './theft.js';
+import { Hideout } from './hideout.js';
+import { starRing } from './stars.js';
 import { mix, canvas } from './util.js';
 
 const V = (a) => new THREE.Vector3(...a);
@@ -38,6 +40,7 @@ export class Stage {
     this.push = 0;
     this.shake = 0;
     this.strike = 0;
+    this.still = false; // the picture is frozen: see intro.js
     this.jaw = 0;
     this.lap = 0;
     this.excite = 0;
@@ -110,15 +113,16 @@ export class Stage {
           fit: { value: new THREE.Vector4(60, 40, 0.2, 0) },
           tone: { value: new THREE.Color(1, 1, 1) },
           tk: { value: 0 },
+          turn: { value: 0 },
         },
         vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader: `varying vec2 u; uniform vec3 top,mid,low,sun; uniform float t,aur,flash,on,tk,lit; uniform sampler2D pic; uniform vec4 fit; uniform vec3 tone;
+        fragmentShader: `varying vec2 u; uniform vec3 top,mid,low,sun; uniform float t,aur,flash,on,tk,lit,turn; uniform sampler2D pic; uniform vec4 fit; uniform vec3 tone;
         void main(){ vec3 c=mix(low,mid,smoothstep(.28,.5,u.y)); c=mix(c,top,smoothstep(.45,.86,u.y));
           vec2 d=(u-vec2(.5,.56))*vec2(220.,50.); float r=length(d), a=atan(d.y,d.x);
           float rays=smoothstep(.35,.65,.5+.5*sin(a*18.+t*.12)); c+=sun*rays*.13*smoothstep(26.,4.,r);
           c=mix(c,sun,smoothstep(8.6,8.4,r)*.93); c+=sun*.35*exp(-max(r-8.5,0.)*.3)*step(8.5,r);
           // the painting, mirrored at its edges so any screen shape is covered
-          if(on>.5){ vec2 w=(u-.5)*vec2(275.,62.5)+vec2(0.,5.), p=vec2(w.x/fit.x+.5+fit.w,(w.y+1.)/fit.y+fit.z); p.x=1.-abs(mod(p.x,2.)-1.); p.y=min(p.y,.998); c=texture2D(pic,p).rgb; float L=dot(c,vec3(.3,.55,.15)); c=mix(c,tone*(L*1.5+.05),tk); c+=sun*rays*.05*smoothstep(26.,4.,r); }
+          if(on>.5){ vec2 w=(u-.5)*vec2(275.,62.5)+vec2(0.,5.), p=vec2(w.x/fit.x+.5+fit.w+turn,(w.y+1.)/fit.y+fit.z); p.x=1.-abs(mod(p.x,2.)-1.); p.y=min(p.y,.998); c=texture2D(pic,p).rgb; float L=dot(c,vec3(.3,.55,.15)); c=mix(c,tone*(L*1.5+.05),tk); c+=sun*rays*.05*smoothstep(26.,4.,r); }
           float w=.60+.07*sin(u.x*14.+t*.25)+.03*sin(u.x*37.-t*.4), k=exp(-pow((u.y-w)*(u.y>w?9.:34.),2.))*(.55+.45*sin(u.x*90.+sin(u.x*23.+t*.6)*4.)); c+=aur*k*mix(vec3(.05,.75,.4),vec3(.4,.15,.8),smoothstep(.0,.14,u.y-w));
           c+=flash*vec3(.5,.45,.7);
           gl_FragColor=vec4(c*lit,1.); 
@@ -127,9 +131,20 @@ export class Stage {
       }),
     );
     this.photos = {};
-    this.sky.position.set(0, 5, -30);
     this.sky.scale.setScalar(1.25);
     s.add(this.sky);
+    this.backdrop();
+  }
+  // The painting stands behind the place, like scenery. In a story the camera looks every way, so it comes round with the camera (c),
+  // and another part of the landscape slides into view.
+  // far: how many studs away. Nearer than usual it is drawn last, and so hides the ground behind it.
+  backdrop(c, far = 47.6) {
+    this.sky.renderOrder = far < 47 ? 1 : 0;
+    const d = c ? c.getWorldDirection(new THREE.Vector3()) : new THREE.Vector3(0, 0, -1),
+      a = Math.atan2(d.x, -d.z);
+    this.sky.rotation.y = -a;
+    this.sky.position.set((c?.position.x || 0) + far * Math.sin(a), 5, (c ? c.position.z : 17.6) - far * Math.cos(a));
+    this.sky.material.uniforms.turn.value = a * 0.9;
   }
 
   discard(list) {
@@ -151,6 +166,7 @@ export class Stage {
     this.doom?.done();
     this.ending = this.doom = null;
     this.emp.root.scale.setScalar(this.emp.size || 1);
+    this.daze(false);
     this.discard((this.bits || []).map((b) => b.g));
     this.bits = [];
     this.stopChase();
@@ -179,7 +195,7 @@ export class Stage {
     for (const o of [this.set?.group, this.weather, this.sky]) if (o) o.visible = true;
     if (this.stone) this.stone.root.visible = false;
     for (const l of this.set?.lanterns || []) l.visible = true;
-    if (this.region) this.emp.root.visible = this.region.id === 'fortress' && !this.region.party;
+    this.emp.root.visible = this.villain === this.emp;
   }
 
   // The landscape painting behind a place. Fetched while the map is up; without one the painted sky stays.
@@ -204,16 +220,9 @@ export class Stage {
   // The place itself, without the villain, the sky and the weather. hide: what to leave out
   dress(hide) {
     this.discard([this.set?.group]);
+    this.play = null; // the story on the way into a bonus, if there is a model for it: see play.js
     const set = (this.set = buildScene(this.region, hide));
     this.scene.add(set.group);
-    this.flames = [];
-    for (const p of set.flames)
-      for (let i = 0; i < 3; i++) {
-        const f = brickFlame(i);
-        f.position.set(p[0] + [0, -0.38, 0.4][i], p[1] - 0.15, p[2] + [-0.1, 0.25, 0.2][i]);
-        set.group.add(f);
-        this.flames.push(f);
-      }
     return set;
   }
   // Swap the whole location. Called while a map or brick wall hides the screen.
@@ -223,7 +232,7 @@ export class Stage {
     this.resetFinale();
     this.discard([
       this.weather,
-      this.guard?.root,
+      ...[this.boss, this.hero].map((q) => q !== this.emp && q?.root),
       this.stone?.root,
       ...(this.pair || []).map((q) => q.root),
       ...(this.guests || []).map((q) => q.box),
@@ -232,7 +241,13 @@ export class Stage {
     this.sky.visible = !R.flight;
     document.body.classList.toggle('fly', !!R.flight);
     // the LEGO models that were added on the scene editor
-    if (!R.flight) modelsOf(R.id).then((list) => this.set === set && list.length && set.group.add(...list));
+    if (!R.flight)
+      modelsOf(R.id).then((list) => {
+        if (this.set !== set || !list.length) return;
+        set.group.add(...list);
+        const m = !R.party && list.find((o) => o.userData.moving);
+        if (m) this.play = new { jungle: Theft, yeti: Hideout }[R.id](this, m.userData.moving);
+      });
     {
       const u = this.sky.material.uniforms,
         [wide, band, shift] = R.photo || [56, 0.2, 0];
@@ -251,30 +266,46 @@ export class Stage {
     S.fog = new THREE.FogExp2(R.fog[0], R.fog[1]);
     this.sky.material.uniforms.aur.value = R.sky.aurora || 0;
     // One guardian per place. Chang Wu appears only at his own Dragon Fortress.
-    const home = (this.emp.root.visible = R.id === 'fortress' && !R.party);
-    this.guard = null;
+    const home = R.id === 'fortress' && !R.party;
     this.emp.size = 1.12;
-    if (!home) {
-      const g = (this.guard = (RIGS[R.skins.emperor] || CAST[R.skins.emperor])());
+    const front = (id) => {
+      const g = (RIGS[id] || CAST[id])();
       g.size = g.beast ? 1.16 : 1.12;
-      g.root.scale.setScalar(g.size);
       g.root.traverse((m) => {
         m.castShadow = true;
         m.layers.enable(1);
       });
       if (g.beast) for (const a of [g.armL, g.armR]) a.hand.traverse((m) => m.layers.enable(2));
       S.add(g.root);
+      return g;
+    };
+    this.boss = home ? this.emp : front(R.skins.emperor);
+    // Where a monster lives, the adventurer stands in front until the story on the way into the bonus shows it. Every other villain is there all the time.
+    this.emp.root.visible = false;
+    this.hero = R.surprise && T('scene.heroFirst') ? front(R.skins.explorer) : null;
+    if (this.hero) {
+      this.hero.armL.rotation.set(-0.2, 0, 0.12);
+      this.hero.armR.rotation.set(this.hero.armR.held ? -0.7 : -0.2, 0, -0.12);
+      this.hero.act = this.hero.own = gesture(R.skins.explorer, this.hero);
+      if (R.skins.explorer === 'kilroy') {
+        this.hero.glass = magnifier();
+        this.hero.armR.grip.add(this.hero.glass);
+        this.hero.search = gesture('kilroySearch', this.hero);
+      }
     }
-    // He stands right up against the glass: only his top half shows above the reels.
-    const v = (this.villain = home ? this.emp : this.guard),
-      b = new THREE.Box3();
-    v.root.position.set(0, 0, 0);
-    v.root.scale.setScalar(1);
-    v.root.updateMatrixWorld(true);
-    for (const o of v.body.children) if (o !== v.armL && o !== v.armR && o !== v.cape) b.expandByObject(o);
-    v.reach = b.max.y - v.hip;
-    v.root.scale.setScalar(v.size);
-    this.fitVillain();
+    // They stand right up against the glass: only the top half shows above the reels.
+    for (const v of [this.boss, this.hero]) {
+      if (!v) continue;
+      const b = new THREE.Box3();
+      v.root.position.set(0, 0, 0);
+      v.root.scale.setScalar(1);
+      v.root.updateMatrixWorld(true);
+      for (const o of v.body.children) if (o !== v.armL && o !== v.armR && o !== v.cape) b.expandByObject(o);
+      v.reach = b.max.y - v.hip;
+      v.root.scale.setScalar(v.size);
+    }
+    this.villain = null;
+    this.take(this.hero ? 'hero' : 'boss');
     // This place's explorer and a second copy of the villain, for the chase across the background
     // Chang Wu never runs himself: two of his guards do it.
     this.guests = [];
@@ -314,6 +345,46 @@ export class Stage {
       S.add(q.root);
     }
     return this.setMood('base', true);
+  }
+  get heroUp() {
+    return !!this.hero && this.villain === this.hero;
+  }
+  // Who stands in front: 'hero' or 'boss'. They change places at once, so call it while nobody can see them.
+  take(who) {
+    const v = who === 'hero' ? this.hero : this.boss;
+    if (!v || v === this.villain) return;
+    this.acts.reset();
+    this.daze(false);
+    this.away = 0;
+    this.chasing = this.ducking = null;
+    this.heroAct = null;
+    if (this.hero?.glass) {
+      this.hero.glass.visible = false;
+      this.hero.act = this.hero.own;
+    }
+    for (const q of [this.boss, this.hero]) if (q) q.root.visible = q === v;
+    this.villain = v;
+    this.guard = v === this.emp ? null : v; // everybody but Chang Wu sways the same way
+    this.fitVillain();
+  }
+  // A bonus is won: Dr. Kilroy pulls out his magnifying glass. Says whether it is he who stands there.
+  search() {
+    const q = this.hero;
+    if (!this.heroUp || !q.search) return false;
+    q.act = q.search;
+    this.heroAct = 0;
+    return true;
+  }
+  // Stars round the villain's head, after a hard landing. They stay for the whole bonus.
+  daze(on = true) {
+    this.dizzy?.o.removeFromParent();
+    this.dizzy = null;
+    const v = this.villain;
+    if (!on || !v?.beast) return;
+    const o = (this.ring ||= starRing(1.55, 0.36)); // the same stars every time
+    o.position.y = v.reach * T('theft.starsHigh');
+    v.body.add(o);
+    this.dizzy = { o, t: 0 };
   }
   // Work out where the villain has to stand so that his hips sit at screen height frame.hip and his head just fits under frame.top.
   fitVillain() {
@@ -403,7 +474,7 @@ export class Stage {
       if (i && this.region.id === 'fortress') brandish(q, a);
       q.root.visible = Math.abs(x) < E + 1;
       q.root.scale.setScalar(1.12);
-      q.root.position.set(c.dir * x, T('chase.height') + Math.abs(Math.cos(a)) * 0.34, -3.3);
+      q.root.position.set(c.dir * x, T('chase.height') + Math.abs(Math.cos(a)) * 0.34, this.play ? 3.4 : -3.3); // round the temple, never through it
       q.root.rotation.set(0.13, c.dir * 1.2, 0, 'YXZ');
       q.head.rotation.y = -c.dir * 1.0 * look;
       if (q.lens && !!i === false) {
@@ -472,6 +543,7 @@ export class Stage {
   }
 
   // h: the height the view is framed for. more: extra height drawn below it, hidden behind the reels, for a monster's hands.
+  // this.band: set while a story is shown as a film (layout.js); the picture then lies that far down the screen.
   resize(w, h, dpr, more = 0, screen = { w: innerWidth, h: innerHeight }) {
     const H = (this.H = h + more);
     this.w = w;
@@ -564,7 +636,7 @@ export class Stage {
   async gesture(big = false) {
     if (this.busy) return;
     this.busy = true;
-    if (!this.region.party) cry(big ? 'roar' : 'idle', big ? 6 : 15);
+    if (!this.region.party && !this.heroUp) cry(big ? 'roar' : 'idle', big ? 6 : 15);
     const c = curveOf('emperor.gesture'),
       ms = T('emperor.gestureMs');
     await tween(ms, (t) => {
@@ -686,12 +758,6 @@ export class Stage {
       l.rotation.x = 0.05 * Math.sin(t * 0.9 + l.userData.p * 2);
     }
     for (const m of this.set.movers) m.f(m.o, t);
-    // LEGO flames, animated like a brick film: twelve new poses a second, turned and tipped but never stretched
-    const f12 = FRAME12(t);
-    if (f12 !== this.f12) {
-      this.f12 = f12;
-      this.flames.forEach((f, i) => f.next(f12, i));
-    }
 
     // Weather: gusts rise and fall, and features whip it up
     const W = this.region.weather,
@@ -703,7 +769,7 @@ export class Stage {
     this.wy -= W.fall * dt * T('weather.fall');
     wu.move.value.set(this.wx, this.wy);
     wu.t.value = t;
-    wu.amt.value = T('weather.amount');
+    wu.amt.value = T('weather.amount') * (this.play?.calm ?? 1);
     wu.slant.value = Math.max(-0.6, Math.min(0.6, -blow / Math.max(1, W.fall * T('weather.fall')))) * -1;
     this.scene.fog.density = this.region.fog[1] * (0.7 + 0.5 * gust) * Math.min(1.6, T('weather.amount') + 0.2) * (this.vault ? 0.15 : 1);
     if (this.vault?.fog) this.scene.fog.density = this.vault.fog;
@@ -716,7 +782,7 @@ export class Stage {
     this.sky.material.uniforms.flash.value = fl;
     this.sky.material.uniforms.lit.value = this.house;
     this.renderer.toneMappingExposure = 1.12 * this.house;
-    this.hemi.intensity = (this.moodNow.amb + fl * 1.6) * this.dim;
+    this.hemi.intensity = (this.moodNow.amb * (this.play?.shade ?? 1) + fl * 1.6) * this.dim;
     this.key.intensity = 2.6 * this.dim;
     this.rim.intensity = this.vault ? 0 : 2.4;
     this.vault?.tick(t, dt);
@@ -739,6 +805,7 @@ export class Stage {
       q.body.rotation.z = 0.03 * id * wild * Math.sin(t * 1.1 + 2);
       q.body.position.y = (q.hip || 1.7) + 0.04 * id * Math.sin(t * 1.9 + 1) + 0.14 * Math.max(0, a);
       (q.beast ? q.body : q.head).rotation.y = (q.beast ? 0.16 : 0.28) * id * Math.sin(t * 0.6 + 2) * (1 - a);
+      if (!q.beast) q.body.rotation.y = 0; // a gesture below turns him, afresh in every picture
       q.head.rotation.x = 0.05 * id * Math.sin(t * 1.0) - 0.22 * a;
       const up = q.beast ? 2.35 : 1.6;
       q.armL.rotation.x = -0.2 + 0.09 * id * Math.sin(t * 1.4) - up * a;
@@ -746,6 +813,22 @@ export class Stage {
       q.armL.rotation.z = 0.12 + 0.3 * a;
       q.armR.rotation.z = -0.12 - 0.3 * a;
       q.root.scale.setScalar(q.size * (1 + 0.06 * Math.max(0, a)));
+      // now and then the adventurer does what is typical of him or her
+      if (this.heroUp && this.heroAct !== null && q.act) {
+        const J = [q.armR, q.armL, q.body, q.head],
+          was = J.map((m) => m.rotation.clone()),
+          y = q.body.position.y,
+          k = this.heroAct;
+        q.act(0);
+        const base = J.map((m) => m.rotation.clone()),
+          y0 = q.body.position.y;
+        q.act(Math.min(1, (this.heroAct += dt / 2)));
+        J.forEach((m, i) => m.rotation.set(...['x', 'y', 'z'].map((d) => was[i][d] + m.rotation[d] - base[i][d])));
+        q.body.position.y += y - y0;
+        for (const s of q.act.snap) if (q.lens && k < s && this.heroAct >= s) (this.flash(q), sfx('snap', 0));
+        if (q.glass) q.glass.visible = q.act === q.search && this.heroAct > 0.17;
+        if (this.heroAct >= 1 && q.act !== q.search) this.heroAct = null;
+      }
     }
 
     // Up close, but out of the way when the dragon lunges past or while he is off chasing someone
@@ -763,7 +846,9 @@ export class Stage {
       /* a roar swells him, so he crouches to keep his face in view */ v.root.visible = down < 0.999;
     }
     if (T('chase.everySec') > 0 && t > this.nextChase && !this.chasing) {
-      if (this.mayChase() && this.acts.name === 'home') this.chase();
+      if (this.play)
+        this.nextChase = t + 60; // here he is a statue, or behind his wall, until somebody takes the gem
+      else if (this.mayChase() && this.acts.name === 'home') this.chase();
       else this.nextChase = t + 3;
     }
     this.poseChase();
@@ -821,7 +906,7 @@ export class Stage {
       if (c >= 1) h.root.position.y = h.y + Math.abs(Math.sin(t * 5 + h.x)) * 0.22;
       const two = h.item === 'helmet' && !h.given,
         low = h.given ? -0.3 : -0.75,
-        up = mix(low, -2.75, c),
+        up = mix(mix(low, -2.75, c), -1.75, h.give || 0),
         key = h.aim ?? -0.95,
         other = h.hand === 'armR' ? 'armL' : 'armR';
       h[h.hand].rotation.x = mix(up, key, h.reach);
@@ -841,18 +926,11 @@ export class Stage {
           C = new THREE.Vector3(),
           Q = new THREE.Quaternion(),
           V = new THREE.Vector3();
-        let z = p.base * p.in;
-        if (p.hero) {
-          p.hero.root.updateWorldMatrix(true, true);
-          p.hero.m.matrixWorld.decompose(C, Q, V);
-          z = V.x;
-        } else {
-          const a = (p.i / 6) * 6.283 + t * 1.5;
-          C.set(2.9 * Math.sin(a), 5.0 + 0.3 * Math.sin(t * 2 + p.i), 0.4 + 1.8 * Math.cos(a));
-          Q.setFromEuler(new THREE.Euler(0, Math.sin(t * 2 + p.i) * 0.7, 0));
-        }
+        p.hero.root.updateWorldMatrix(true, true);
+        p.hero.m.matrixWorld.decompose(C, Q, V);
+        let z = V.x;
         if (p.dive) {
-          const m = this.stone.mounts[p.i];
+          const m = this.stone.mounts[p.item];
           m.updateWorldMatrix(true, false);
           const B = new THREE.Vector3();
           m.matrixWorld.decompose(B, Q, V);
@@ -891,6 +969,16 @@ export class Stage {
     cp.needsUpdate = true;
     e.cape.geometry.computeVertexNormals();
     this.acts.update(dt);
+    if (this.dizzy) {
+      const q = this.dizzy,
+        b = this.villain.body.rotation,
+        k = T('theft.dizzy') * (0.35 + 0.65 * Math.exp(-q.t / 7));
+      q.t += dt;
+      q.o.next(t, Math.min(1, q.t * 1.5));
+      b.z += 0.075 * k * Math.sin(t * 1.9);
+      b.y += 0.12 * k * Math.sin(t * 1.3 + 1);
+    }
+    this.play?.update(t, dt);
     this.set.fly?.(this, dt);
     if (this.doom) poseDoom(this, dt);
 
@@ -969,6 +1057,7 @@ export class Stage {
       17.6 - p - this.zoom,
     );
     this.camera.lookAt(0, 3.55 + 0.1 * p - this.low, this.low ? -this.zoom : 0); // low: the camera has come down as well, looking the same way as before
+    this.play?.aim(this.camera);
     this.cutout();
     this.renderer.render(S, this.camera);
   }

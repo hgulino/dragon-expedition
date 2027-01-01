@@ -459,10 +459,9 @@ export function factorIcon(i, size = 128) {
   badge(c.getContext('2d'), size / 2, size / 2, size * 0.44, a, b, draw);
   return c;
 }
-export function cardFront(R, figure) {
+export function cardFront(R, figure, C = R.card) {
   const c = canvas(W, H),
-    g = c.getContext('2d'),
-    C = R.card;
+    g = c.getContext('2d');
   g.drawImage(paper(), 0, 0);
   // scenery melts into the paper at its edges
   const s = canvas(W, H),
@@ -516,14 +515,15 @@ export function cardFront(R, figure) {
     g.translate(0, 1088);
     g.rotate(-Math.PI / 2);
     const L = C.name,
+      most = L[0].length > 9 ? 575 : 368, // a long name runs up beside the picture
       fs = L.length > 1 ? 98 : 116;
     g.font = `${fs}px CardName, "Comic Sans MS", cursive`;
     g.textBaseline = 'alphabetic';
     L.forEach((t, i) => {
       const x = L.length > 1 ? [578, 668][i] : 634,
         w = g.measureText(t).width,
-        k = Math.min(1, 368 / w),
-        dx = i ? 368 - w * k - 14 : 0;
+        k = Math.min(1, most / w),
+        dx = i ? most - w * k - 14 : 0;
       g.save();
       g.translate(Math.max(0, dx * 0.45), x);
       g.scale(k, 1);
@@ -536,7 +536,9 @@ export function cardFront(R, figure) {
   shadow(G, 9);
   G.drawImage(nm, 0, 0);
   G.restore();
-  badge(g, 178, 138, 55, '#2a2c2c', '#050606', minifig);
+  if (C === R.hero)
+    badge(g, 178, 138, 55, '#3672bd', '#12366e', minifig); // heroes blue, villains black
+  else badge(g, 178, 138, 55, '#2a2c2c', '#050606', minifig);
   g.fillStyle = 'rgba(255,255,255,.9)';
   g.font = '600 25px "Helvetica Neue", Arial, sans-serif';
   g.fillText('\u00a9 2002 The LEGO Group', 100, 1124);

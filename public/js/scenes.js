@@ -1,4 +1,4 @@
-// The six locations, one landmark each, taken from the set box art. A landmark doubles as that region's BONUS symbol.
+// The six locations, one landmark each, taken from the set box art.
 import { THREE, Kit, C, plastic } from './models.js';
 import { skullParts, flameParts, scimitarParts, balloonKit, biplaneKit, propKit } from './cast.js';
 import { elephant } from './elephant.js';
@@ -544,7 +544,7 @@ export function buildScene(R, hide = []) {
     all = new Kit(),
     to = (what) => (hide.includes(what) ? new Kit() : all), // a kit of its own is never shown
     k = to('props'),
-    out = { group: g, flames: [], lanterns: [], movers: [], hide, fires: to('fires') };
+    out = { group: g, lanterns: [], movers: [], hide };
   const lm = new Kit();
   if (!hide.includes('landmark')) LANDMARK[id](lm);
   const L = lm.build();
@@ -566,7 +566,6 @@ export function buildScene(R, hide = []) {
       }
       palm(k, s * 6, 0.4, 1, 0.8);
       palm(k, s * 8.4, 0.3, 2.6, 0.9);
-      torch(out, s * 5, 1.4);
     });
   }
   if (id === 'palace') {
@@ -605,7 +604,6 @@ export function buildScene(R, hide = []) {
           seg: 6,
         });
     }
-    side((s) => torch(out, s * 5, 1.6));
   }
   if (R.ice) {
     side((s) => {
@@ -627,7 +625,6 @@ export function buildScene(R, hide = []) {
             seg: 9,
           });
       }
-      if (id === 'everest') torch(out, s * 4.9, 1.6);
     });
   }
   if (id === 'yeti') {
@@ -680,7 +677,6 @@ export function buildScene(R, hide = []) {
             { x: x - (lean * h) / 2, y: h - j * 0.7, z, ry: j * 1.7 + i },
           );
       }
-      torch(out, s * 5, 1.6);
     });
     lanterns(g, out, [
       [-4.2, 7.4, -4.4],
@@ -691,7 +687,6 @@ export function buildScene(R, hide = []) {
   }
   if (id === 'fortress') {
     side((s) => {
-      torch(out, s * 4.9, 1.8);
       for (const z of [-3, 0.4])
         k.cyl(0.3, 0.3, 4, C.red, { x: s * 7.4, y: 2, z })
           .box(1, 0.3, 1, C.gold, { x: s * 7.4, y: 4.1, z, gold: true })
@@ -729,6 +724,7 @@ export function buildScene(R, hide = []) {
   far.position.y = -0.34;
   far.receiveShadow = true;
   g.add(far);
+  out.ground = far;
   for (const m of hide.includes('movers') ? out.movers.splice(0) : []) m.o.removeFromParent();
   if (hide.includes('plate')) return out;
   const mat = new THREE.MeshStandardMaterial({ color: R.floor, roughness: 0.5, envMapIntensity: 0.5 }),
@@ -747,11 +743,6 @@ export function buildScene(R, hide = []) {
     }
   g.add(st);
   return out;
-}
-function torch(out, x, z) {
-  if (out.hide.includes('fires')) return;
-  out.fires.cyl(0.35, 0.6, 1.5, C.black, { x, y: 0.75, z }).cyl(0.95, 0.5, 0.5, C.gold, { x, y: 1.7, z, gold: true });
-  out.flames.push([x, 1.85, z]);
 }
 function lanterns(g, out, list) {
   if (out.hide.includes('lanterns')) return;

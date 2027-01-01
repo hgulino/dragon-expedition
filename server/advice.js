@@ -4,7 +4,7 @@
 // "Too safe" and "too risky" are the bets below and above it that reach less than half of that growth.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { party, playRound, isWin, setRng, LINES, MULTS, DENOMS } from './math.js';
-import { REGIONS } from '../public/js/regions.js';
+import { REGIONS, numbers } from '../public/js/regions.js';
 
 const PARTS = Array.from({ length: 34 }, (_, i) => 0.0005 * Math.pow(0.98 / 0.0005, i / 33)),
   GAMES = 1500,
@@ -21,7 +21,9 @@ export function study({ odds, luckAfter, powerSpins }, games = GAMES) {
       for (let r = 0; r < REGIONS.length; r++) {
         let power = [powerSpins, powerSpins, powerSpins];
         const gear = (i) => REGIONS.slice(0, r).filter((R) => R.loot.adds === i).length,
-          factor = (i) => (powerSpins ? (power[i] ? REGIONS[r].card.stats[i] : 0) + gear(i) : 0);
+          factor = (i) => (powerSpins ? (power[i] ? numbers(r)[i] : 0) + gear(i) : 0),
+          inside =
+            REGIONS[r].hero && powerSpins ? { speed: numbers(r, true)[1] + gear(1), strength: numbers(r, true)[2] + gear(2) } : undefined;
         for (let n = 0; n < 2000; n++) {
           const q = playRound(bet, {
               odds,
@@ -30,6 +32,7 @@ export function study({ odds, luckAfter, powerSpins }, games = GAMES) {
               luck: factor(0),
               speed: factor(1),
               strength: factor(2),
+              inside,
               lucky: luckAfter > 0 && dry + 1 >= Math.max(3, luckAfter - factor(1)),
             }),
             bonus = q.base.hold || q.free,
@@ -111,6 +114,9 @@ export function makeAdvisor(config, ready) {
       } catch (e) {
         console.warn('No betting advice:', e.message);
       }
+    },
+    get table() {
+      return table;
     },
     of: (s) => advise(table, s),
   };

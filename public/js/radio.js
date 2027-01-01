@@ -48,7 +48,8 @@ export class Radio {
       };
     // small loudspeaker: no deep bass, no sparkle, a nasal middle, a valve amplifier pushed a little too hard, and an uneven motor
     this.out = g(1, out);
-    this.lp2 = f('lowpass', 3600, 0.7, 0, this.out);
+    this.lift = g(1, this.out); // the drummer on his own is a little louder (drums.js)
+    this.lp2 = f('lowpass', 3600, 0.7, 0, this.lift);
     this.lp = f('lowpass', 3600, 0.9, 0, this.lp2);
     this.mid = f('peaking', 1500, 0.9, 6, this.lp);
     const amp = ctx.createWaveShaper(),
@@ -87,10 +88,13 @@ export class Radio {
       this.wow.push([d.gain, s]);
     }
   }
-  // The measurements and the sound of a song, for the drum roll.
+  // The measurements and the sound of a song, for the drummer on his own.
   record(track) {
     const [s] = PROGRAM[track];
     return [info[s], wax[s]];
+  }
+  speed(track) {
+    return PROGRAM[track][1] * T('radio.speed');
   }
   has(track) {
     return !!(info && PROGRAM[track] && info[PROGRAM[track][0]] && wax[PROGRAM[track][0]]);
@@ -121,14 +125,14 @@ export class Radio {
     set(this.mid.gain, 6 * old);
     for (const [p, s] of this.wow) set(p, s * old);
   }
-  // Puts a record on. A record already playing is scratched off first.
-  start(track, from) {
-    let t = this.ctx.currentTime + 0.05;
+  // Puts a record on, after `wait` seconds. A record already playing is scratched off first.
+  start(track, from, wait = 0) {
+    let t = this.ctx.currentTime + 0.05 + wait;
     if (this.live) t += this.scratch() - 0.1;
     this.tone();
-    const [s, x] = PROGRAM[track],
+    const [s] = PROGRAM[track],
       D = info[s],
-      speed = x * T('radio.speed'),
+      speed = this.speed(track),
       old = T('radio.old');
     // the first time a song is heard it starts at the first of its good moments (for Sing Sing Sing that is two bars before the band comes in, not the long drum opening), later at any other
     const fresh = D.starts.filter((b) => b !== this.last[s]),
@@ -256,15 +260,21 @@ export class Radio {
     if (!me) return 0;
     const now = ctx.currentTime + 0.01,
       n = me.srcs.filter((s) => s.t <= now).at(-1) || me.srcs[0],
-      w = wax[me.s],
+      len = this.rip(wax[me.s], (n.at + Math.max(0, now - n.t) * me.speed) * RATE, me.speed);
+    this.drop(me, 0.012);
+    return len;
+  }
+  // The sound of that. w: the record, x: where the needle is on it, speed: how fast it was turning
+  rip(w, x, speed) {
+    const { ctx } = this,
+      now = ctx.currentTime + 0.01,
       sr = ctx.sampleRate,
       len = 0.78,
       b = ctx.createBuffer(1, Math.ceil(len * sr), sr),
       d = b.getChannelData(0);
-    let x = (n.at + Math.max(0, now - n.t) * me.speed) * RATE,
-      h = 0;
+    let h = 0;
     const MOVES = [
-      [0, me.speed],
+      [0, speed],
       [0.05, 0],
       [0.09, -4.2],
       [0.2, -3.2],
@@ -299,7 +309,6 @@ export class Radio {
     s.connect(g);
     g.connect(this.in);
     s.start(now);
-    this.drop(me, 0.012);
     return len;
   }
   drop(me = this.live, fade = 0.3) {

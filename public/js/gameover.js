@@ -19,6 +19,7 @@ export async function runGameOver(S, on) {
   });
   if (!ok()) return;
   S.resetFinale();
+  S.take('boss');
   S.ending = me;
   S.finaleOn = true;
   S.villain.root.visible = false;
@@ -426,8 +427,12 @@ function streak(S, o, s) {
 function shatter(S, h, floor) {
   h.gone = true;
   h.root.updateWorldMatrix(true, true);
-  const hatOrFace = [...h.head.children],
-    parts = [h.step.L, h.step.R, h.step.root, h.armL, h.armR, hatOrFace.at(-1), h.head, h.body];
+  const hatOrFace = [...h.head.children];
+  if (h.hair) {
+    h.printed.visible = false;
+    h.head.add(h.hair());
+  }
+  const parts = [h.step.L, h.step.R, h.step.root, h.armL, h.armR, hatOrFace.at(-1), h.head, h.body];
   for (const o of [h.armL.held, h.armR.held]) if (o?.visible) parts.unshift(o);
   for (const o of parts) {
     S.scene.attach(o);

@@ -79,10 +79,7 @@ export const SOUND = {
   spin: (p) => p('swlever', 0.5),
   stop: (p, i = 0, last = true) => p(ATTACH, last ? 0.75 : 0.45, { rate: 0.94 + 0.035 * (i % 5) }),
   brick: (p) => p(SMALL, 0.5, { vary: 0.12 }),
-  pearl: (p, k = 0) => {
-    p(ATTACH, 0.6);
-    p('orb_put_hole', 0.75, { rate: 2 ** (Math.min(k, 14) / 18), wet: 0.3 });
-  },
+  pearl: (p, k = 0) => p(ATTACH, 0.7, { rate: 2 ** (Math.min(k, 14) / 18) }), // a chest clicks into place; each one a little higher
   gate: (p, k = 0) => {
     p(['gong_punch_01', 'gong_punch_03', 'gong_punch_04'][Math.min(k, 2)], 0.75 + 0.1 * Math.min(k, 2), { wet: 0.4 });
     p('puzzle_complete', 0.45, { at: 0.05, rate: semi(2 * k) });
@@ -164,6 +161,34 @@ export const SOUND = {
     p(ERUPT, 0.55, { wet: 0.2 });
   },
 
+  // the temple in the Jungle (theft.js): feet on floorboards, a bush pushed aside, the frame under the floor sliding out, boards breaking off, and all of it coming down
+  board: (p, run) => p(n(run ? 'fs_run_wood_' : 'fs_walk_wood_', 1, 2, 3, 4), run ? 0.7 : 0.55, { vary: 0.05 }),
+  bush: (p) => p(['basketball_swish_02', 'basketball_swish_03', 'basketball_swish_06'], 0.6, { rate: 0.7, vary: 0.08 }),
+  slide: (p) => p('door_wood_slide_open', 0.9, { wet: 0.15 }),
+  crack: (p) => p('plank_break_off_03', 0.9, { wet: 0.15 }),
+  floor: (p) => {
+    p('plank_collapse_full', 1, { wet: 0.2 });
+    p('plank_wood_fall', 0.7, { at: 0.35 });
+  },
+  // the Yeti's Hideout (hideout.js): feet and an ice axe in the snow, the drawer that lets go of the wall, the ice wall coming down, his feet, somebody sitting down hard in the snow,
+  // and his back against the tower
+  snow: (p) => p(n('fs_snow_walk_0', 1, 2, 4, 5), 0.6, { vary: 0.06 }),
+  drawer: (p) => {
+    p('lever_lego_02', 0.7);
+    p('drawer_open', 0.9, { at: 0.08 });
+  },
+  icewall: (p) => {
+    p('snow_drift_collapse', 1, { wet: 0.25 });
+    p('rocks_large_hit_01', 0.9, { wet: 0.3 });
+    p('glass_hit_02', 0.4, { at: 0.3 });
+  },
+  door: (p, k = 1) => p('stone_door_move_short', 0.9 * k, { rate: 0.85, wet: 0.2 }),
+  stomp: (p) => p('fs_snow_land_01', 0.9, { rate: 0.75, vary: 0.06 }),
+  flop: (p) => p('fs_snow_land_01', 0.8, { rate: 1.1 }),
+  thud: (p) => {
+    p('punch2', 0.9, { rate: 0.6 });
+    p('rocks_large_hit_01', 0.6);
+  },
   // the Aero Nomad: a burst of gas, longer the harder he pulls
   burner: (p, n = 1) => {
     p('ij_fireignite', 0.3 + 0.25 * Math.min(1, n), { vary: 0.06 });
@@ -298,5 +323,5 @@ export const LIFE = {
 };
 LIFE.banner = LIFE.flag;
 // Steady layers under a place, and the wind.
-export const BED = { rain: ['waterfall_small_lp_m', 0.16, { rate: 1.1 }], fire: ['ij_fireroarloop', 0.14, {}] };
+export const BED = { rain: ['waterfall_small_lp_m', 0.16, { rate: 1.1 }] };
 export const WIND = 'wind_vortex_mono_lp';

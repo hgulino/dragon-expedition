@@ -323,7 +323,7 @@ export async function runFinale(S, on) {
   S.finaleOn = true;
   const v = (S.vault = buildTemple());
   scene.add(v.group);
-  for (const o of [S.set.group, S.emp.root, S.weather, S.sky]) o.visible = false;
+  for (const o of [S.set.group, S.emp.root, S.villain.root, S.weather, S.sky]) o.visible = false;
   q.root.visible = true;
   S.pushIn(false);
   S.dragonIn = 0;
@@ -374,11 +374,12 @@ export async function runFinale(S, on) {
   const wide = S.camera.aspect > 1.9,
     far = wide ? -1.2 : -2.6;
   S.zoom = far - 1.5;
-  S.orbit = REGIONS.map((G, i) => {
+  // only the golden shield, sword and helmet are his; the gems have done their work once those are found
+  S.orbit = REGIONS.filter((G) => G.loot.item).map((G, i) => {
     const g = new THREE.Group();
     g.add(wornLoot(G.loot));
     scene.add(g);
-    return { g, i, item: G.loot.item, hero: S.crew.find((h) => h.item && h.item === G.loot.item), base: 0.42, in: 1, dive: 0 };
+    return { g, i, item: G.loot.item, hero: S.crew.find((h) => h.item === G.loot.item), dive: 0 };
   });
   S.cage = { p: V3(...(wide ? [0.4, 5.7, -5.8] : [0.5, 6.1, -6.2])), ry: -1.32, size: wide ? 3.1 : 3.0 };
   S.dragonIn = 1;
@@ -401,9 +402,8 @@ export async function runFinale(S, on) {
   await wait(250);
   bubble(jt, "LET'S SWAP OUR SWORD, SHIELD AND HELMET WITH IT...", 2600);
   await wait(T('finale.orbitMs') + 900);
-  // 2. the treasures come home, the sword, shield and helmet last
-  for (const i of [0, 2, 4, 1, 3, 5]) {
-    const p = S.orbit[i];
+  // 2. the treasures come home
+  for (const p of S.orbit) {
     p.from = p.g.position.clone();
     p.q0 = p.g.quaternion.clone();
     p.s0 = p.g.scale.x;
@@ -411,26 +411,24 @@ export async function runFinale(S, on) {
       T('finale.diveMs'),
       (t) => {
         p.dive = t;
-        if (p.hero) p.hero.cheer = t;
+        p.hero.give = clamp(t); // he lets go of it; there is nothing to cheer about yet
       },
       'finale.dive',
     );
     p.done = true;
-    if (p.hero) {
-      p.hero.given = true;
-      if (p.hero === pp) pp.armR.held.visible = true;
-    }
-    q.mounts[i].add(p.g);
+    p.hero.given = true;
+    tween(450, (t) => (p.hero.give = 1 - t), SOFT);
+    if (p.hero === pp) pp.armR.held.visible = true;
+    q.mounts[p.item].add(p.g);
     p.g.position.set(0, 0, 0);
     p.g.quaternion.identity();
     p.g.scale.setScalar(1);
-    if (p.item) q.stone[p.item].visible = false;
-    S.impact(p.item ? 1.6 : 0.8);
-    act('hit', i, ...at(q.mounts[i]));
-    if (i === 3) bubble(jt, '...AND SEE WHAT HAPPENS!', 1500);
-    await wait(T('finale.gapMs') * (p.item ? 1.6 : 1));
+    q.stone[p.item].visible = false;
+    S.impact(1.6);
+    act('hit', p.i, ...at(q.mounts[p.item]));
+    if (p.i === 1) bubble(jt, '...AND SEE WHAT HAPPENS!', 1500);
+    await wait(T('finale.gapMs') * 2.4);
   }
-  for (const h of S.crew) h.cheer = 0;
   // 3. his eyes blaze and the machinery starts
   const [gx, gy] = at(q.head),
     w = T('finale.wakeMs'),
@@ -531,9 +529,16 @@ export async function runFinale(S, on) {
       await wait(i ? 520 : 260);
     }
   };
+  // now they have a reason to cheer
+  const hooray = (h) => {
+    tween(260, (t) => (h.cheer = t));
+    wait(1700).then(() => tween(320, (t) => (h.cheer = 1 - t)));
+  };
   bubble(jl, "*WE'VE FOUND IT!*", 2100);
+  hooray(jl);
   await wait(750);
   bubble(dr, '*THE GOLDEN DRAGON!*', 2300);
+  hooray(dr);
   tween(420, (t) => {
     S.jaw = 0.4 * t;
   });

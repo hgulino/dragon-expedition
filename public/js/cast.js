@@ -16,11 +16,13 @@ import {
   buildChangWu,
   runLegs,
 } from './models.js';
-import { place } from './ldraw.js';
+import { place, part } from './ldraw.js';
 import {
   jingFace,
   jingTorso,
   pippinFace,
+  pippinBare,
+  kilroyTorso,
   kilroyFace,
   pippinTorso,
   sherpaFace,
@@ -35,7 +37,7 @@ import {
 } from './prints.js';
 import { tygurah, yeti, junchi } from './monsters.js';
 import { brickFlame } from './flame.js';
-import { statue, buildShield, buildGem, goldSword, goldHelmet } from './treasure.js';
+import { statue, buildShield, goldSword, goldHelmet } from './treasure.js';
 
 // ---------- faces ----------
 function drawFace(o) {
@@ -171,16 +173,21 @@ function minifig(o) {
   root.add(legs(o.legs, o.hip || o.legs).build(), body);
   body.add(torso(o.torso, o.torsoPart).build());
   if (!o.torsoPart) {
-    const front = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.5, 1.5),
-      print(
-        canvasTexture(512, 512, (g) => {
-          g.scale(2, 2);
-          o.print(g);
-        }),
-      ),
-    );
-    front.position.set(0, 0.8, 0.508);
+    // 1.5 studs wide, as on most figures; a print that runs to the very edge of the part needs 2
+    const wide = o.wide ? 2 : 1.5,
+      front = new THREE.Mesh(
+        new THREE.PlaneGeometry(wide, wide),
+        print(
+          canvasTexture(o.wide ? 768 : 512, o.wide ? 768 : 512, (g) => {
+            if (o.wide) {
+              g.scale(2.25, 2.25);
+              g.translate(42.7, 0);
+            } else g.scale(2, 2);
+            o.print(g);
+          }),
+        ),
+      );
+    front.position.set(0, 1.55 - wide / 2, 0.508);
     body.add(front);
   }
   const head = new THREE.Group();
@@ -211,8 +218,15 @@ export const johnnyWinter = () =>
     print: johnnyTorso,
     hat: (k) => hat(k, '30167', 0x5a3018),
   });
+const pip = (q) => camera(bare(q));
+// Whenever Pippin loses her hat there is hair underneath, in the colour of the wisps that are printed on her face
+const bare = (q) => {
+  q.printed = q.head.children[1]; // the face with the wisps: hidden while her hair is on
+  q.hair = () => new THREE.Group().add(new Kit().ld('11256', 0xa84c18, inHead(0, 0, 0)).build(), face(pippinBare));
+  return q;
+};
 export const pippin = () =>
-  camera(
+  pip(
     minifig({
       legs: 0x8a0d18,
       torso: TAN,
@@ -224,21 +238,36 @@ export const pippin = () =>
       },
     }),
   );
+// Dr. Kilroy's magnifying glass, part 30152, by its handle
+export function magnifier() {
+  const o = new THREE.Group();
+  for (const e of part('30152'))
+    o.add(
+      new THREE.Mesh(
+        e.g.clone().scale(0.05, 0.05, 0.05).translate(0, 2.5, 0),
+        e.c === null
+          ? new THREE.MeshStandardMaterial({ color: 0x1b1c20, roughness: 0.35, envMapIntensity: 0.8 })
+          : new THREE.MeshStandardMaterial({ color: 0xd8f2ff, roughness: 0.05, transparent: true, opacity: 0.45, envMapIntensity: 1.6 }),
+      ),
+    );
+  return o;
+}
 export const kilroy = () =>
   minifig({
     legs: 0x1f8f3c,
     hip: 0x1f8f3c,
     torso: C.white,
-    torsoPart: '973pa1',
+    print: kilroyTorso,
+    wide: true,
     face: kilroyFace,
     hat: (k) => hat(k, '30172', C.white),
   });
 // Pippin on safari in India, with her camera and pith helmet
 export const pippinSafari = () =>
-  camera(minifig({ legs: 0xe0c890, torso: 0x1c9a34, face: pippinFace, print: pippinTorso, hat: (k) => hat(k, '30172', C.white) }));
+  pip(minifig({ legs: 0xe0c890, torso: 0x1c9a34, face: pippinFace, print: pippinTorso, hat: (k) => hat(k, '30172', C.white) }));
 // Pippin dressed for the Himalayas, from set 7412: parka with a fleece collar, red scarf, camera strap and Mongolian hat
 export const pippinWinter = () =>
-  camera(
+  pip(
     minifig({
       legs: 0xd9c98a,
       torso: 0x65341d,
@@ -801,13 +830,6 @@ const GEAR = {
     return h;
   },
   lantern: () => lanternKit(new Kit()).build(),
-  ruby: () => {
-    const h = new THREE.Group(),
-      g = buildGem(0xe01028);
-    g.rotation.z = -0.3;
-    h.add(g);
-    return h;
-  },
   map: () => {
     const g = new THREE.Group(),
       t = canvasTexture(256, 256, (c) => {

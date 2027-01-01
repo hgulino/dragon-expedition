@@ -20,7 +20,7 @@ import {
   SPEED_PER,
   STRENGTH_PER,
 } from './math.js';
-import { REGIONS } from '../public/js/regions.js';
+import { REGIONS, numbers } from '../public/js/regions.js';
 
 const FRESH_BET = () => ({ lines: 50, mult: 1, denom: DENOMS[0] });
 
@@ -73,7 +73,10 @@ export function makeGame(o) {
   };
   if (!Array.isArray(state.power) || state.power.length !== 3) recharge();
   const gear = (i) => REGIONS.slice(0, state.region).filter((R) => R.loot.adds === i).length;
-  const factor = (i) => (config.powerSpins ? (state.power[i] > 0 ? REGIONS[state.region].card.stats[i] : 0) + gear(i) : 0);
+  const factor = (i) => (config.powerSpins ? (state.power[i] > 0 ? numbers(state.region)[i] : 0) + gear(i) : 0);
+  // in the bonus, where a monster was hiding: its card has only just been turned up, so all of it counts
+  const inside = (i) => (config.powerSpins ? numbers(state.region, true)[i] + gear(i) : 0);
+  const monster = () => !!REGIONS[state.region].hero;
 
   const toAll = (m, role) => o.clients(role).forEach((c) => o.send(c, m));
   const total = () => state.bet.lines * state.bet.mult * state.bet.denom;
@@ -105,7 +108,13 @@ export function makeGame(o) {
     finished: !!state.finished,
     short: short() ? { ...chance(), smaller: total() > LINES[0] * DENOMS[0] } : null,
     power: config.powerSpins
-      ? [0, 1, 2].map((i) => ({ now: factor(i), gear: gear(i), left: state.power[i], of: config.powerSpins }))
+      ? [0, 1, 2].map((i) => ({
+          now: factor(i),
+          gear: gear(i),
+          left: state.power[i],
+          of: config.powerSpins,
+          foe: monster() ? inside(i) : undefined,
+        }))
       : null,
     advice: o.advice?.(state) || null,
     ...o.sign(G),
@@ -222,6 +231,7 @@ export function makeGame(o) {
       luck: force ? 0 : factor(0),
       speed: factor(1),
       strength: factor(2),
+      inside: monster() ? { speed: inside(1), strength: inside(2) } : undefined,
     });
     if (!force) state.dry = isWin(r) ? [] : [...state.dry, bet.total].slice(-300);
     if (r.luck && !force) {

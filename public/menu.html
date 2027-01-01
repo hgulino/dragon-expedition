@@ -8,13 +8,13 @@
     <style>
       @font-face {
         font-family: Label;
-        src: url(/art/fonts/label.ttf);
+        src: url(art/fonts/label.ttf);
         font-weight: 400 900;
         font-display: block;
       }
       @font-face {
         font-family: Title;
-        src: url(/art/fonts/title.ttf);
+        src: url(art/fonts/title.ttf);
         font-weight: 400 900;
         font-display: block;
       }
@@ -330,7 +330,7 @@
   </head>
   <body>
     <header>
-      <div class="logos"><img src="/art/lego.svg" alt="LEGO" /><img src="/art/logo.png" alt="Orient Expedition" /></div>
+      <div class="logos"><img src="art/lego.svg" alt="LEGO" /><img src="art/logo.png" alt="Orient Expedition" /></div>
       <nav role="tablist">
         <button role="tab" data-t="rules">RULES</button><button role="tab" data-t="pays">PAYOUTS</button
         ><button role="tab" data-t="story">THE STORY</button>
@@ -342,9 +342,9 @@
       <section id="story" hidden></section>
     </main>
     <script type="module">
-      import { mine, tell, load, asset } from '/js/core.js';
-      import { REGIONS } from '/js/regions.js';
-      import { STORY, NAMES } from '/js/story.js';
+      import { mine, tell, load, asset } from './js/core.js';
+      import { REGIONS } from './js/regions.js';
+      import { STORY, NAMES } from './js/story.js';
       const $ = (s) => document.querySelector(s),
         n = (x) => Math.round(x).toLocaleString('en-US'),
         pic = (f) => `<img src="${asset(`/art/menu/${f}.webp`)}" alt="">`,
@@ -376,14 +376,16 @@
           each = s.bet.mult * s.bet.denom,
           who = R.card.name.join(' '),
           step = (img, h, t) => `<div class="step">${pic(img)}<div><h3>${h}</h3><p>${t}</p></div></div>`,
-          P = s.power;
+          P = s.power,
+          holder = R.hero ? R.hero.name.join(' ') : who, // whose card is on the table
+          inside = (i) => P[i].foe ?? P[i].now;
         const after = I.luckAfter ? Math.max(3, I.luckAfter - (P ? P[1].now : 0)) : 0;
         $('#rules').innerHTML =
           `<h2>How to play</h2><p>It's free. Pick your studs and lines on the button deck, then press SPIN or a multiplier.</p><p>Three or more matching symbols in a row, starting from the left reel, win on every line you play.</p><h2>What to look for</h2>` +
           step(
             'dragon',
             'The Golden Dragon is wild',
-            'It stands in for any symbol except treasure chests and BONUS. It appears on reels 2 to 5.',
+            'It stands in for any symbol except treasure chests and BONUS gems. It appears on reels 2 to 5.',
           ) +
           step(
             r + '-orb',
@@ -391,8 +393,8 @@
             `The chests lock in place and you get 3 spins. Every new chest locks too and puts you back to 3. When your last spin lands nothing, ${who} throws in more chests and you are back to 3, until two places are left. After that, a pound on the reels doubles some of them. At the end you win what is in every chest.${s.jackpots.grand ? ' Fill all 15 places to win the GRAND.' : ''}`,
           ) +
           step(
-            'gate',
-            `3 BONUS symbols: ${I.freeGames} free games`,
+            r + '-gate',
+            `3 BONUS gems: ${I.freeGames} free games`,
             'The three middle reels join into one giant symbol. A giant BONUS adds 3 more games, and a giant chest starts Hold &amp; Spin.',
           ) +
           (after
@@ -403,7 +405,7 @@
               )
             : '') +
           (P
-            ? `<h2>The numbers on ${who}'s card</h2><p>They switch on for ${P[0].of} spins when the card flips. When an icon lands on the reels, its spins start again. Treasures you have found add 1 each and stay on. Each one helps your ordinary spins, and does something special in the big moments. They never change the odds of the GRAND.</p>` +
+            ? `<h2>The numbers on ${holder}'s card</h2><p>They switch on for ${P[0].of} spins when the card flips. When an icon lands on the reels, its spins start again. Treasures you have found add 1 each and stay on. Each one helps your ordinary spins, and does something special in the big moments. They never change the odds of the GRAND.${R.hero ? ` Something is hiding here. When it shows itself in the bonus, its own card takes over.` : ''}</p>` +
               step(
                 'factor0',
                 `Luck: +${P[0].now} now`,
@@ -412,12 +414,12 @@
               step(
                 'factor1',
                 `Speed: +${P[1].now} now`,
-                `Each point brings "Luck has arrived" one spin sooner. <b>Free games:</b> every ${I.speedPer} points add one more game: now +${Math.floor(P[1].now / I.speedPer)}.`,
+                `Each point brings "Luck has arrived" one spin sooner. <b>Free games:</b> every ${I.speedPer} points add one more game: now +${Math.floor(inside(1) / I.speedPer)}.`,
               ) +
               step(
                 'factor2',
                 `Strength: +${P[2].now} now`,
-                `Each point makes line wins ${n(I.strengthEach * 100)}% bigger. <b>Hold &amp; Spin:</b> every ${I.strengthPer} points double one chest before you start: now ${Math.floor(P[2].now / I.strengthPer)}.`,
+                `Each point makes line wins ${n(I.strengthEach * 100)}% bigger. <b>Hold &amp; Spin:</b> every ${I.strengthPer} points double one chest before you start: now ${Math.floor(inside(2) / I.strengthPer)}.`,
               )
             : '') +
           `<h2>One expedition, one ticket</h2><p>Everybody starts at the first stop${s.wheel?.length ? `, with a spin of the treasure wheel for ${n(Math.min(...s.wheel))} to ${n(Math.max(...s.wheel))} studs` : ` with ${n(s.startingCredits)} studs`}. Finish a bonus at all six stops, spin the wheel once more for 5 to 15 free spins at the celebration, and the studs you have then become your ticket. Scan its QR code with your phone to put your name on the board. The next expedition starts once it has been scanned.</p><p>Run out of studs and the expedition is over. You start again at the first stop, without a ticket.</p><p><b>Wager Saver:</b> too few studs left for your bet? Pick a smaller bet, or risk it all. The chance to win a full spin is your studs divided by the bet${P ? ', and Luck makes it better' : ''}.</p><h2>How much you can bet</h2><p>Bet as you like, with any studs at any stop. Bigger bets win more, and empty your purse faster.</p><p>The button deck marks each bet for the studs you have now. We play thousands of whole expeditions with these odds and see how fast the purse grows.${s.advice ? ` Right now the best bet is <b>${n(s.advice.best.total)} studs</b> a spin.` : ''} <b>Too safe</b> and <b>too risky</b> bets reach less than half of that growth: tiny bets hardly add up, and huge ones lose it all in one bad streak. It is advice, not a promise. Every spin is still luck.</p>` +
@@ -454,7 +456,7 @@
             const done = i < r,
               here = i === r,
               t = STORY.places[q.id];
-            return `<div class="stop${here ? ' here' : ''}">${done || here ? pic('cards' + i) : '<span>?</span>'}<div><h3>${i + 1}. ${title(q.name).replace("'S", "'s")}${done ? '<em>DONE</em>' : here ? '<em>YOU ARE HERE</em>' : ''}</h3><p>${done ? t.done : here ? t.now : `Somewhere in ${q.land === 'Himalayas' ? 'the Himalayas' : q.land}. This expedition has not got there yet.`}</p>${done ? `<div class="got">${pic('loot' + i)}<span>${title(q.loot.name)} found</span></div>` : ''}</div></div>`;
+            return `<div class="stop${here ? ' here' : ''}">${done || here ? pic((here && q.hero ? 'heroes' : 'cards') + i) : '<span>?</span>'}<div><h3>${i + 1}. ${title(q.name).replace("'S", "'s")}${done ? '<em>DONE</em>' : here ? '<em>YOU ARE HERE</em>' : ''}</h3><p>${done ? t.done : here ? t.now : `Somewhere in ${q.land === 'Himalayas' ? 'the Himalayas' : q.land}. This expedition has not got there yet.`}</p>${done ? `<div class="got">${pic('loot' + i)}<span>${title(q.loot.name)} found</span></div>` : ''}</div></div>`;
           }).join('') +
           `<p class="end">${STORY.end}</p>` +
           legal;

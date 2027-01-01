@@ -2,29 +2,39 @@
 // skins: which picture stands in for each symbol. Pays and odds never change between regions.
 // loot: what finishing a bonus there earns, and which card factor it adds 1 to while carried (0 luck, 1 speed, 2 strength). Stopping at place N means holding the first N pieces.
 // weather: kind, how much, sideways wind, fall speed. card: name and Luck / Speed / Strength from the 2003 board game cards.
+// gem: the BONUS symbol, the gem that leads the way to the nearest golden treasure: amber to the shield, green to the sword, red to the helmet.
 // letters: colours of A, K, J, Q. dim: the one colour everything takes that is not part of a win.
 // photo: the painted landscape behind the set, public/art/bg/<id>.webp: [width in studs, how far up the picture the ground line sits, sideways shift].
+// surprise: a monster lives there that nobody sees until the story on the way into the bonus; the adventurer stands in front till then.
+// hero: the adventurer's own card, which is in play in such a place until the monster shows up. line: what is said about the monster then.
 // boulder: the great grey ball of set 7418 rolls along when luck arrives.
 // What the scene editor can take out of a place, to make room for your own LEGO models
 export const HIDE = {
   landmark: 'Landmark (temple, palace, gate)',
   props: 'Plants, rocks, pillars',
-  fires: 'Fire baskets',
   movers: 'Things that move (elephant, balloon, plane)',
   lanterns: 'Hanging lanterns',
   pedestal: 'Step in the middle',
   plate: 'LEGO baseplate',
 };
 export const PARTY = {};
+// Luck, Speed and Strength of the card in play at stop i. inside: in the bonus, where the monster's card has taken over
+export const numbers = (i, inside) => ((!inside && REGIONS[i].hero) || REGIONS[i].card).stats;
+const AMBER = 0xffa010,
+  GREEN = 0x12b84a,
+  RED = 0xe01028;
 export const REGIONS = [
   {
     id: 'jungle',
     name: "TYGURAH'S ROAR",
     land: 'India',
     set: 7411,
-    loot: { name: 'AMBER GEM', gem: 0xffa010, adds: 0 },
+    loot: { name: 'AMBER GEM', gem: AMBER, adds: 0 },
+    gem: AMBER,
+    surprise: true,
     skins: { emperor: 'tygurah', explorer: 'kilroy', sword: 'scimitar', shield: 'torch', helmet: 'pistol' },
-    card: { name: ['Tygurah'], stats: [3, 4, 6] },
+    card: { name: ['Tygurah'], stats: [3, 4, 6], line: 'Only a statue. Probably.' },
+    hero: { name: ['Doctor', 'Kilroy'], stats: [3, 1, 2] },
     letters: [0x2f9a3a, 0xd8661a, 0xc89a28, 0x7a3fb0],
     dim: '#4f9a4a',
     tile: ['#6f8a3a', '#1c2c12'],
@@ -43,6 +53,7 @@ export const REGIONS = [
     land: 'India',
     set: 7418,
     loot: { name: 'GOLDEN SHIELD', item: 'shield', adds: 2 },
+    gem: AMBER,
     skins: { emperor: 'sinister', explorer: 'pippinSafari', sword: 'turbanGuard', shield: 'shield', helmet: 'scorpion' },
     card: { name: ['Lord', 'Sinister'], stats: [3, 3, 3] },
     letters: [0x1d4fc8, 0xc9562a, 0xb8860b, 0x1f8f6a],
@@ -64,9 +75,12 @@ export const REGIONS = [
     land: 'Himalayas',
     set: 7412,
     ice: true,
-    loot: { name: 'GREEN GEM', gem: 0x12b84a, adds: 1 },
+    loot: { name: 'GREEN GEM', gem: GREEN, adds: 1 },
+    gem: GREEN,
+    surprise: true,
     skins: { emperor: 'yeti', explorer: 'pippinWinter', sword: 'sherpa', shield: 'pick', helmet: 'balloon' },
-    card: { name: ['Yeti'], stats: [3, 2, 6] },
+    card: { name: ['Yeti'], stats: [3, 2, 6], line: 'Definitely not a snowdrift.' },
+    hero: { name: ['Miss Pippin', 'Reed'], stats: [2, 3, 1] },
     letters: [0x9fe0ff, 0x6fb8f0, 0xd8f4ff, 0x8a7af0],
     dim: '#4a9ae0',
     tile: ['#6fa8c8', '#16324e'],
@@ -86,6 +100,7 @@ export const REGIONS = [
     set: 7417,
     ice: true,
     loot: { name: 'GOLDEN SWORD', item: 'sword', adds: 2 },
+    gem: GREEN,
     skins: { emperor: 'nganpa', explorer: 'johnnyWinter', sword: 'sword', shield: 'biplane', helmet: 'skull' },
     card: { name: ['Ngan Pa'], stats: [1, 2, 2] },
     letters: [0xffc860, 0x7fc4f0, 0xf6fbff, 0xc86ae0],
@@ -105,8 +120,9 @@ export const REGIONS = [
     name: 'PASSAGE OF JUN-CHI',
     land: 'China',
     set: 7413,
-    loot: { name: 'RED GEM', gem: 0xe01028, adds: 0 },
-    skins: { emperor: 'junchi', explorer: 'johnny', sword: 'strawGuard', shield: 'lantern', helmet: 'ruby' },
+    loot: { name: 'RED GEM', gem: RED, adds: 0 },
+    gem: RED,
+    skins: { emperor: 'junchi', explorer: 'johnny', sword: 'strawGuard', shield: 'lantern', helmet: 'passage' },
     card: { name: ['Jun-Chi'], stats: [4, 3, 4] },
     letters: [0xc4161c, 0xf2b32c, 0x2fae86, 0x2f6ad0],
     dim: '#d0502c',
@@ -126,6 +142,7 @@ export const REGIONS = [
     land: 'China',
     set: 7419,
     loot: { name: 'GOLDEN HELMET', item: 'helmet', adds: 1 },
+    gem: RED,
     skins: { emperor: 'emperor', explorer: 'jinglee', sword: 'statue', shield: 'helmet', helmet: 'map' },
     card: { name: ['Chang', 'Wu'], stats: [4, 4, 4] },
     letters: [0xc4161c, 0x1261b5, 0x2fae86, 0xe0761a],

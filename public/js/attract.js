@@ -68,7 +68,7 @@ export async function attract() {
           ]
         : []),
       ['THRILLS! CHILLS! ACTION!'],
-      ['FIND THE LOOT', '', 'Every bonus wins a treasure. Unite all six to claim the dragon and get your ticket!'],
+      ['FIND THE LOOT', '', 'Every bonus wins a treasure. Find all six, wake the dragon and get your ticket!'],
     ];
     if (!game.server?.prizeGone) cards.splice(cards.length - 1, 0, cards[1]); // the prize comes round twice
     const c = cards[i++ % cards.length];

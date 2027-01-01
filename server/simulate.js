@@ -1,6 +1,6 @@
 // Plays many rounds quickly to check payback and feature frequency:  npm run sim
 import { party, playRound, isWin, setRng } from './math.js';
-import { REGIONS } from '../public/js/regions.js';
+import { REGIONS, numbers } from '../public/js/regions.js';
 import { DEFAULTS } from './defaults.js';
 setRng(Math.random);
 const N = Number(process.argv[2] || 400000);
@@ -27,8 +27,8 @@ const P = DEFAULTS.powerSpins,
     power = power.map(() => P);
   };
 charge();
-const factor = (i) =>
-  P ? (power[i] ? REGIONS[region].card.stats[i] : 0) + REGIONS.slice(0, region).filter((R) => R.loot.adds === i).length : 0;
+const gear = (i) => REGIONS.slice(0, region).filter((R) => R.loot.adds === i).length,
+  factor = (i) => (P ? (power[i] ? numbers(region)[i] : 0) + gear(i) : 0);
 for (let i = 0; i < N; i++) {
   const lucky = DEFAULTS.luckAfter > 0 && dry + 1 >= Math.max(3, DEFAULTS.luckAfter - factor(1));
   const r = playRound(bet, {
@@ -38,6 +38,8 @@ for (let i = 0; i < N; i++) {
     luck: factor(0),
     speed: factor(1),
     strength: factor(2),
+    inside:
+      P && REGIONS[region].hero ? { speed: numbers(region, true)[1] + gear(1), strength: numbers(region, true)[2] + gear(2) } : undefined,
     lucky,
   });
   if (r.saved) saves++;
