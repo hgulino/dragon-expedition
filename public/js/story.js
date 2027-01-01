@@ -20,8 +20,8 @@ export const STORY = {
       done: 'Johnny Thunder landed the biplane on Everest, outran Ngan Pa and took the Golden Sword.',
     },
     junchi: {
-      now: 'Lanterns light the way into China. Johnny Thunder takes the passage at a run, because Jun-Chi is guarding the red gem and he is faster than he looks.',
-      done: 'Johnny Thunder outran Jun-Chi, but only just, and kept the red gem.',
+      now: 'In sight of the Great Wall a red gate stands among the bamboo. The red gem lies there for the taking, or so it looks. Johnny Thunder should keep an eye on the floor, and on whoever is behind the wall.',
+      done: 'The floor turned, and there stood Jun-Chi. Johnny Thunder went flying, and so did the red gem. He caught it.',
     },
     fortress: {
       now: 'This is it. Jing Lee has shown the team the way in. Emperor Chang Wu waits in the Dragon Fortress with the Golden Helmet. Inside the temple stands a stone guardian that is missing a helmet, a sword and a shield.',

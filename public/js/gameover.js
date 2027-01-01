@@ -783,7 +783,11 @@ export function poseDoom(S, dt) {
     [v.armR, D.r, -1],
     [v.armL, D.l, 1],
   ]) {
-    a.rotation.x = mix(hang(D, s > 0) + 0.06 * Math.sin(t * 1.5 + s), mix(-2.75, D.arm === 'sword' ? -1.25 : -1.1, D.down), k);
+    a.rotation.x = mix(
+      hang(D, s > 0) + 0.06 * Math.sin(t * 1.5 + s),
+      mix(-2.75, D.arm === 'sword' ? -1.25 : v.beast ? -1.42 : -1.1, D.down),
+      k,
+    );
     a.rotation.y = 0;
     a.rotation.z =
       s *

@@ -12,7 +12,7 @@ import { mix, clamp } from './util.js';
 
 const SNOW = -5, // how high the ground is
   LAIR = [-60, 10, 62], // where he waits,
-  LOOKOUT = [-92, 10, 16], // and where he looks out from behind the door
+  LOOKOUT = [-68, 10, 14], // and where he looks out from behind the door
   PICTURE = [52, SNOW, -146], // where she takes her pictures,
   KNOB = [82, 5, -58], // and pulls the drawer
   AWAY = [128, SNOW, -134], // where she has got to when the door flies open
@@ -22,26 +22,26 @@ const SNOW = -5, // how high the ground is
   OPEN = 1.85, // how far the drawer comes out, in studs
   SEAT = [318, SNOW - 26, -128], // where she ends up on the seat of her trousers
   GEM = [286, SNOW + 6, -172],
-  BUMP = [190, SNOW, -14];
+  BUMP = [194, SNOW, -47];
 // The cameras. yaw 0 looks straight at the front of the model, plus = from the right.
 const SHOTS = {
   ruins: { x: 0, up: 92, z: -40, high: 14.5, wide: 19, pitch: 4, yaw: -24 },
   press: { x: 62, up: 84, z: -140, high: 5.6, wide: 8, pitch: 3, yaw: 112 },
-  gap: { x: -92, up: 106, z: -20, high: 7.4, wide: 11, pitch: 3, yaw: -40 },
+  gap: { x: -92, up: 124, z: -20, high: 9, wide: 12, pitch: 3, yaw: -40 },
   knob: { x: 90, up: 72, z: -60, high: 7.6, wide: 10, pitch: 9, yaw: 34 },
   drawer: { x: 112, up: 62, z: -30, high: 4.6, wide: 7, pitch: 50, yaw: 24 },
   mine: { x: 84, up: 92, z: -58, high: 5.8, wide: 8, pitch: 3, yaw: -8 },
-  crack: { x: -50, up: 92, z: -30, high: 9.4, wide: 13, pitch: 3, yaw: -30 },
-  wall: { x: -24, up: 84, z: -50, high: 13, wide: 18, pitch: 6, yaw: -20 },
-  roar: { x: -60, up: 116, z: 40, high: 7.4, wide: 10, pitch: -4, yaw: -14 },
+  crack: { x: -50, up: 104, z: -30, high: 10.6, wide: 14, pitch: 3, yaw: -30 },
+  wall: { x: -24, up: 94, z: -50, high: 13.6, wide: 18.5, pitch: 6, yaw: -20 },
+  roar: { x: -60, up: 128, z: 40, high: 10, wide: 13, pitch: -4, yaw: -14 },
   fright: { x: 128, up: 82, z: -134, high: 5.2, wide: 8, pitch: 3, yaw: -40 },
-  ahead: { x: 40, up: 86, z: -120, high: 12, wide: 16, pitch: 5, yaw: -8 },
-  chase: { x: 170, up: 70, z: -130, high: 11.5, wide: 17, pitch: 4, yaw: 14 },
+  ahead: { x: 36, up: 96, z: -120, high: 13.6, wide: 18, pitch: 5, yaw: -8 },
+  chase: { x: 162, up: 90, z: -130, high: 13.2, wide: 20, pitch: 4, yaw: 14 },
   trip: { x: 300, up: 56, z: -130, high: 7.6, wide: 10, pitch: 8, yaw: 18 },
-  loom: { x: 250, up: 98, z: -134, high: 9, wide: 12, pitch: -3, yaw: 52 },
+  loom: { x: 250, up: 108, z: -134, high: 11, wide: 14, pitch: -3, yaw: 52 },
   flash: { x: 312, up: 44, z: -130, high: 4.8, wide: 7, pitch: 4, yaw: -34 },
-  dizzy: { x: 232, up: 112, z: -134, high: 7.4, wide: 10, pitch: 1, yaw: 34 },
-  bump: { x: 210, up: 74, z: -80, high: 11.5, wide: 16, pitch: 5, yaw: 20 },
+  dizzy: { x: 232, up: 128, z: -134, high: 9.8, wide: 13, pitch: 1, yaw: 34 },
+  bump: { x: 210, up: 86, z: -80, high: 13, wide: 18, pitch: 5, yaw: 20 },
   end: { x: 298, up: 84, z: -168, high: 6, wide: 9, pitch: 1, yaw: 6 },
 };
 // which way somebody has to look to see one place from another
@@ -82,14 +82,14 @@ export class Hideout extends Play {
     this.axe.traverse((m) => {
       m.castShadow = true;
     });
-    this.stars = starRing(1.5, 0.4);
+    this.stars = starRing(2.25, 0.52);
     this.cat.body.add(this.stars);
-    this.stars.position.y = 3.6;
+    this.stars.position.y = 4.9;
     this.reset();
   }
   reset() {
     const { piece, box } = this.A;
-    this.done = this.running = false;
+    this.half = this.done = this.running = false;
     this.k = this.dizzy = this.glow = this.peek = this.wish = 0;
     this.loose = [];
     this.awake = false;
@@ -124,11 +124,11 @@ export class Hideout extends Play {
     const a = LAIR,
       b = LOOKOUT;
     this.put(q, mix(a[0], b[0], k), mix(a[1], b[1], k * k), mix(a[2], b[2], k), 0);
-    q.body.rotation.set(0.02 * s + 0.08 * k, 0, 0.16 * k);
+    q.body.rotation.set(0.02 * s + 0.12 * k, 0, 0.05 * k);
     q.head.rotation.set(0, 0, 0);
     q.root.rotation.y = -0.3 * k + 0.16 * k * Math.sin(t * 0.8);
-    q.armL.rotation.set(-0.3 - 0.5 * k, 0, 0.12); // this hand holds the door
-    q.armR.rotation.set(-0.3 - 0.3 * k, 0, -0.12);
+    q.armL.rotation.set(-0.3 - 0.38 * k, 0, 0.12); // this hand holds the door
+    q.armR.rotation.set(-0.3 - 0.5 * k, 0, -0.12 + 0.2 * k);
     this.A.piece.wall.rotation.y = AJAR * k + 0.012 * k * s;
   }
   thread() {
@@ -227,8 +227,9 @@ export class Hideout extends Play {
   }
 
   // on: { step(run), say(text, where, ms), word(text, where, size, tilt, ms), snap(n, x, y), pull(x, y), find(x, y), grab(x, y), wake(), creak(), shut(), swing(x, y), open(x, y),
-  // roar(x, y), scream(where), stomp(x, y), trip(x, y), blind(x, y), grumf(where), bump(x, y) }. Ends with the Yeti seeing stars.
-  async run(on) {
+  // roar(x, y), scream(where), stomp(x, y), trip(x, y), blind(x, y), grumf(where), bump(x, y) }.
+  // The first half ends with the Yeti in the open door,
+  async begin(on) {
     const S = this.S,
       { man, cat } = this,
       { piece } = this.A,
@@ -237,8 +238,6 @@ export class Hideout extends Play {
         (q, up = 130) =>
         () =>
           this.screen(q.x, q.up + up, q.z);
-    this.running = true;
-    this.k = 1;
     this.awake = false;
     this.wish = 0;
     this.peek = 0;
@@ -399,22 +398,54 @@ export class Hideout extends Play {
     this.go(620, (t) => (piece.wall.rotation.y = WIDE - 0.13 * Math.abs(Math.sin(2 * Math.PI * t)) * (1 - t)), [0, 0, 1, 1]); // it bounces at the stop
     await this.rest(620);
     if (!ok()) return;
-    this.cut('roar', 1900, { high: 6.6 });
+    this.cut('roar', 1900, { high: 8.8, up: 134 });
     on.roar(...this.screen(-60, 250, 0));
-    const wide = (t, k = 1) => {
-      cat.armL.rotation.set(-2.7 + 0.12 * Math.sin(t * 40), 0, 0.6 * k);
-      cat.armR.rotation.set(-2.7 - 0.12 * Math.sin(t * 40), 0, -0.6 * k);
-    };
     await this.go(520, (t) => {
       cat.body.rotation.x = -0.2 * t;
-      wide(0.35 * t);
+      this.wide(0.35 * t);
     });
     if (!ok()) return;
-    await on.meet(); // the film stops: and this is the Yeti
+    this.go(4000, (t) => this.running && !this.half && this.wide(0.35 + 4 * t), [0, 0, 1, 1]);
+    await on.meet(); // and this is the Yeti
     if (!ok()) return;
-    await this.go(900, (t) => {
-      cat.body.rotation.x = -0.2 * (1 - t);
-      wide(0.35 + t);
+    await this.rest(700);
+  }
+  // arms in the air, and shaking with rage
+  wide(t, k = 1) {
+    const { cat } = this;
+    cat.armL.rotation.set(-2.7 + 0.12 * Math.sin(t * 40), 0, 0.6 * k);
+    cat.armR.rotation.set(-2.7 - 0.12 * Math.sin(t * 40), 0, -0.6 * k);
+  }
+  // and the second one, when the bonus is over, with the Yeti seeing stars.
+  async finish(on) {
+    const S = this.S,
+      { man, cat } = this,
+      ok = () => S.play === this && this.running,
+      over =
+        (q, up = 130) =>
+        () =>
+          this.screen(q.x, q.up + up, q.z);
+    // there he is, still, and there she is, with the gem in her hand
+    man.root.visible = cat.root.visible = true;
+    man.root.rotation.x = 0;
+    this.stand(man);
+    this.put(man, ...AWAY, -Math.PI / 2 + 0.2);
+    man.armL.rotation.set(-0.8, 0, 0.5);
+    man.armR.rotation.set(-0.5, 0, -0.15);
+    man.head.rotation.set(-0.12, 0.2, 0);
+    man.body.rotation.set(-0.04, 0, 0);
+    this.put(cat, ...LAIR, 0);
+    cat.body.rotation.set(0, 0, 0);
+    cat.head.rotation.set(0, 0, 0);
+    this.pulled = true;
+    this.cut('wall', 1700);
+    this.wide(0);
+    await this.rest(300);
+    if (!ok()) return;
+    on.roar(...this.screen(-60, 250, 0));
+    await this.go(1150, (t) => {
+      cat.body.rotation.x = -0.2 * Math.sin(Math.PI * Math.min(1, t * 1.6));
+      this.wide(t);
     });
     if (!ok()) return;
     // the roar blows her hat off
@@ -440,8 +471,9 @@ export class Hideout extends Play {
       man.armR.rotation.set(-0.85, 0, -0.55); // the camera at her side, not in front of her face
       await this.trek(man, [SEAT[0] - 14, SNOW, SEAT[2]], 1800, 'run', on, true);
     })();
+    cat.body.rotation.x = 0.24; // he has to duck to get out
+    await this.leap(cat, [-90, SNOW, -124], 3, 560);
     cat.body.rotation.x = 0.1;
-    await this.leap(cat, [-90, SNOW, -124], 16, 560);
     if (!ok()) return;
     S.impact(1);
     on.stomp(...this.screen(-90, 0, -124));
@@ -487,13 +519,13 @@ export class Hideout extends Play {
     await come;
     await this.rest(260);
     if (!ok()) return;
-    this.cut('loom', 2000, { high: 8 });
+    this.cut('loom', 2000, { high: 9.8 });
     on.word('Grooarr!', over(cat, 190), 7, -7, 1200);
     await this.go(
       560,
       (t) => {
         cat.body.rotation.x = mix(0.1, 0.26, t);
-        wide(t, 1.1);
+        this.wide(t, 1.1);
         man.head.rotation.set(-0.3 * t, 0, 0);
         man.body.rotation.x = -0.16 * t;
       },
@@ -577,7 +609,6 @@ export class Hideout extends Play {
       SOFT,
     );
     await this.rest(1900);
-    this.wreck();
   }
   plantAxe() {
     const a = this.axe;
@@ -621,8 +652,15 @@ export class Hideout extends Play {
       },
     });
   }
-  // How it is left: the door wide open, the drawer too, and empty
-  wreck() {
+  // How it is left while the reels turn: the door wide open and nobody behind it, the drawer open too, and empty
+  middle() {
+    this.open();
+    this.man.armL.grip.add(this.gem);
+    this.gem.position.set(0, 0, 0);
+    this.gem.quaternion.copy(this.A.turned.gem).invert();
+    super.middle();
+  }
+  open() {
     const { piece } = this.A;
     this.awake = true;
     this.glow = 0;
@@ -635,10 +673,19 @@ export class Hideout extends Play {
     this.pulled = false;
     this.icicle();
     this.plantAxe();
-    this.settle();
   }
-  clear() {
-    super.clear();
-    this.gem.visible = false;
+  // And for good: he leans against his own tower
+  wreck() {
+    const { cat } = this;
+    this.open();
+    this.loose = this.loose.filter((b) => b.o !== this.gem);
+    this.man.armL.grip.add(this.gem);
+    this.put(cat, ...BUMP, 1.15);
+    cat.root.rotation.x = 0;
+    cat.body.rotation.set(0.1, 0, 0);
+    cat.armL.rotation.set(-1.1, 0, 0.9);
+    cat.armR.rotation.set(-1.1, 0, -0.9);
+    this.dizzy ||= 1;
+    super.wreck();
   }
 }

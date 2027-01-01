@@ -1,9 +1,9 @@
-// "And this is ...": the film stops dead, and the monster who has just turned up is introduced with a big entrance of their own: cut out of the picture,
-// in front of a burst of rays, with their playing card beside them and their name in big letters. Until then only the adventurer's card was on the table.
+// A monster has just turned up in the middle of a film: its playing card flips over on top of the picture. Until then only the adventurer's card
+// was on the table; from now on the monster's is the one in play.
 import { $, T, tween, wait, skip } from './core.js';
 import { SPR } from './sprites.js';
 import { REGIONS } from './regions.js';
-import { game, fx, logo } from './shared.js';
+import { game, logo } from './shared.js';
 import { sfx, cry, duck } from './audio.js';
 import { cardBack } from './cards.js';
 import { dealCard, showPower } from './hud.js';
@@ -17,20 +17,23 @@ export function unmask(foe = true) {
   if (game.server) showPower(game.server.power);
 }
 
-const KICK = [0.2, 0.9, 0.3, 1.25],
-  AWAY = [0.6, 0, 0.9, 0.5];
+// Where it lies: in the black bar under the picture if there is room, so that it covers nothing, otherwise on the left side of the picture
+function lay(pair) {
+  const { W, H } = game.L,
+    { top, h } = game.film || { top: 0, h: H },
+    under = H - top - h,
+    low = under > h * 0.55,
+    high = low ? Math.min(under * 0.92, W * 0.9) : h * 0.84;
+  pair.style.height = high + 'px';
+  pair.style.left = (low ? (W - high * 0.65) / 2 : W * 0.045) + 'px';
+  pair.style.top = (low ? top + h + (under - high) * 0.3 : top + (h - high) / 2) + 'px';
+}
 export async function introduce() {
-  const R = REGIONS[game.region],
-    S = game.stage;
   if (game.foe || skip.active || T('intro.ms') <= 0) return unmask();
   const box = $('#intro'),
-    [, who, pair, text] = box.children,
+    pair = box.firstElementChild,
     card = pair.firstElementChild,
-    [front, back] = card.children,
-    [name, line] = text.children;
-  S.still = true; // nothing moves in the film
-  const pic = S.play?.portrait();
-  who.replaceChildren(...(pic ? [pic] : []));
+    [front, back] = card.children;
   for (const [c, src] of [
     [front, SPR.card],
     [back, (SPR.cardBack ||= cardBack(logo))],
@@ -39,65 +42,29 @@ export async function introduce() {
     c.height = src.height;
     c.getContext('2d').drawImage(src, 0, 0);
   }
-  name.replaceChildren(
-    ...[0, 1].map(() => {
-      const e = document.createElement('i');
-      e.textContent = R.card.name.join(' ');
-      return e;
-    }),
-  );
-  line.textContent = R.card.line;
-  const set = (e, s) => (e.style.transform = s);
-  set(who, 'scale(1.5)');
-  set(card, 'translateX(-160vw)');
-  set(name, 'translateX(120vw)');
-  set(line, 'translateX(130vw)');
-  box.style.opacity = 1;
+  const set = (s) => (card.style.transform = s),
+    hear = (...a) => skip.active || sfx(...a);
+  lay(pair);
+  set('translateX(-120vw)');
   box.style.display = 'block';
-  duck(0.35, T('intro.ms') + 1600);
-  sfx('smash');
-  fx.bang('255,255,255', 0.5);
-  const slow = T('intro.ms') + 900;
-  tween(slow, (t) => set(who.firstElementChild || who, `scale(${1 + 0.07 * t})`), undefined, true); // and even the camera holds its breath
-  await tween(240, (t) => set(who, `scale(${1.5 - 0.5 * t})`), [0.2, 0.9, 0.3, 1], true);
-  await wait(130, true);
-  if (!skip.active) sfx('whoosh');
+  duck(0.35, T('intro.ms') + 900);
+  hear('whoosh');
   let hit = false;
   await tween(
     620,
     (t) => {
-      set(card, `translateX(${-120 * (1 - t)}vw) rotateZ(${-26 * (1 - t)}deg) rotateY(${540 * (1 - Math.min(1, t))}deg)`);
-      if (!hit && t > 0.97) {
-        hit = true;
-        if (!skip.active) {
-          sfx('stamp');
-          if (!cry('roar')) sfx('roar');
-        }
-        box.classList.add('hit');
-      }
+      set(`translateX(${-110 * (1 - t)}vw) rotateZ(${-24 * (1 - t)}deg) rotateY(${540 * (1 - Math.min(1, t))}deg)`);
+      if (hit || t < 0.97) return;
+      hit = true;
+      hear('stamp');
+      if (!skip.active && !cry('idle')) sfx('growl');
     },
-    KICK,
+    [0.2, 0.9, 0.3, 1.2],
     true,
   );
-  await tween(300, (t) => set(name, `translateX(${100 * (1 - t)}vw)`), KICK, true);
-  if (!skip.active) sfx('stamp');
-  await tween(260, (t) => set(line, `translateX(${110 * (1 - t)}vw)`), KICK, true);
   await wait(T('intro.ms'), true);
-  if (!skip.active) sfx('whoosh');
-  await tween(
-    280,
-    (t) => {
-      set(card, `translateX(${-130 * t}vw) rotateZ(${-20 * t}deg)`);
-      set(text, `translateX(${130 * t}vw)`);
-      set(who, `scale(${1 + 0.5 * t})`);
-      box.style.opacity = 1 - Math.max(0, t * 2 - 1);
-    },
-    AWAY,
-    true,
-  );
+  hear('whoosh');
+  await tween(300, (t) => set(`translateX(${-120 * t}vw) rotateZ(${-18 * t}deg)`), [0.6, 0, 0.9, 0.5], true);
   box.style.display = 'none';
-  box.classList.remove('hit');
-  set(text, '');
-  S.still = false;
   unmask();
 }

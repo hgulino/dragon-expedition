@@ -61,7 +61,31 @@ function hideout(list) {
   of.forEach((name, i) => (at[name] ||= list[i].m));
   return { of, base, at };
 }
-const PLANS = { jungle: roar, yeti: hideout };
+// The set of Jun-Chi, 7413 Passage of Jun-Chi: everything that is built on the turntable goes round on it (part 3680c01, whose top half turns on its
+// bottom half). The gate stands round it and stays. The torch at the left end of the wall is on a click hinge, and can tip over.
+function passage(list) {
+  const base = list.find((q) => q.p === '3865.dat')?.m,
+    table = list.find((q) => q.p === '3680c01.dat')?.m;
+  if (!base || !table || base[3] < 0.99 || base[7] < 0.99 || Math.hypot(table[0] - base[0], table[2] - base[2]) > 1) return null;
+  const of = list.map(({ p, m }) => {
+    const n = p.replace('.dat', ''),
+      x = m[0] - base[0],
+      up = base[1] - m[1],
+      far = Math.hypot(x, m[2] - base[2]);
+    if (far > 93 || up < 12) return null; // the gate begins just outside that
+    if (n === '30153') return 'gem';
+    if (n === '4589') return 'cone';
+    if (n === '6126a') return x < 0 ? 'fireL' : 'fireR';
+    if (x < 0 && (n === '30553' || n === '6587')) return 'torch';
+    return up < 200 || n === '43899' ? 'turn' : null;
+  });
+  if (!['gem', 'cone', 'fireL', 'fireR', 'torch', 'turn'].every((k) => of.includes(k))) return null;
+  const at = {};
+  of.forEach((name, i) => (at[name] ||= list[i].m));
+  at.turn = table;
+  return { of, base, at };
+}
+const PLANS = { jungle: roar, yeti: hideout, junchi: passage };
 
 // raw, bin: the two files of a model. Gives { box, piece: { name: a group for each piece }, where: { name: its place },
 // at(x, up, z): a point measured from the baseplate }, or null if this is no model with moving pieces.
@@ -126,7 +150,7 @@ export function takeApart(raw, bin, place = 'jungle') {
       s.setIndex(g.idx);
       const m = new THREE.Mesh(s, MATERIAL[kind]);
       m.receiveShadow = true;
-      m.castShadow = /^(plank|bush|wall|drawer|flag|icicle)/.test(name);
+      m.castShadow = /^(plank|bush|wall|drawer|flag|icicle|turn|torch|cone)/.test(name);
       o.add(m);
     });
     box.add(o);

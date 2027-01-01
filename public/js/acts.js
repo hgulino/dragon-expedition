@@ -7,6 +7,7 @@ import { T, tween, wait } from './core.js';
 import { sfx, cry } from './audio.js';
 import { clamp } from './util.js';
 import { CRAFT } from './flight.js';
+import { TALL } from './monsters.js';
 // sx, sy: where his hips are on the screen (pixels). k: pixels per stud, so how close he is. pitch: leaning over the reels. lean: sideways.
 const ARM = 4.6; // the longest an arm may get (studs): past that the hand lets go instead of stretching
 const HUNG = { pitch: 0.24 }; // how a monster leans over the reels when nothing is going on
@@ -137,7 +138,7 @@ export class Acts {
     if (v?.beast && (this.name === 'host' || this.name === 'home') && this.front && this.perch) {
       this.pose(on ? {} : HUNG);
       this.goal.copy(this.perch);
-      if (on) this.goal.y += T('acts.clapUp') * v.size;
+      if (on) this.goal.y += T('acts.clapUp') * TALL * v.size;
     } // up close he stands taller for it, so his hands clear the reels
   }
   // how far apart the hands are, 0 = touching
@@ -202,7 +203,7 @@ export class Acts {
     this.grab = v.at
       .clone()
       .add(this.perch)
-      .add(new THREE.Vector3(0, (v.hip + 1.4) * v.size, 0));
+      .add(new THREE.Vector3(0, (v.hip + 1.4 * TALL) * v.size, 0));
   }
   // Off he goes after the explorer: he lets go and drops behind the reels.
   async dive() {
@@ -328,7 +329,7 @@ export class Acts {
       return { k, at: this.spot(S.w / 2, F.hip + (z - 1) * k * v.reach * v.size, k * z) };
     }
     const k = this.fill() * T('acts.closeSize');
-    return { k, at: this.spot(S.w / 2, F.hip - k * T('acts.torso'), k * 0.94) };
+    return { k, at: this.spot(S.w / 2, F.hip - k * T('acts.torso') * TALL, k * 0.94) };
   }
   // Up over the reels: one hand, then the other, over the top; and then the whole weight of him.
   async rise(on, pause) {
@@ -669,7 +670,7 @@ export class Acts {
     const nod = this.nodT < this.nods * 0.62 ? Math.sin((this.nodT / 0.62) * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5 : 0,
       bounce = p.cheer * Math.abs(Math.sin(t * 5));
     v.root.rotation.y = p.turn;
-    v.root.position.y += (p.hop * 0.42 + bounce * 0.3) * v.size;
+    v.root.position.y += (p.hop * 0.42 + bounce * 0.3) * v.size * (v.beast ? TALL : 1);
     v.body.rotation.x = p.pitch + (v.beast ? (this.hosting ? 0.08 : 0.17) * nod - 0.06 * bounce : 0.03 * nod);
     if (!v.beast) v.head.rotation.x += 0.2 * nod;
     v.body.rotation.z += p.lean;
@@ -769,7 +770,7 @@ export class Acts {
           c.position
             .clone()
             .sub(this.grab)
-            .setLength(T('acts.reach') * v.size),
+            .setLength(T('acts.reach') * TALL * v.size),
         )
         .project(c).z,
       mix = (a, b, t) => a + (b - a) * t,
@@ -798,7 +799,7 @@ export class Acts {
           V(0, 1, 0),
           Math.atan2(c.position.x - spot.x, c.position.z - spot.z) * curl * (1 - free),
         ), // out at the ends the hands turn, to show their backs and not the hole through them
-        wrist = v.body.worldToLocal(spot).sub(m.position);
+        wrist = v.body.worldToLocal(spot).sub(m.position).divide(m.scale);
       {
         const most = ARM * (1 + 0.1 * curl);
         if (wrist.length() > most) wrist.setLength(most);
@@ -865,7 +866,10 @@ export class Acts {
         turn = new THREE.Quaternion().setFromRotationMatrix(
           new THREE.Matrix4().makeBasis(X, f.clone().negate(), X.clone().cross(f.clone().negate())),
         );
-      const wrist = V(s * (0.42 + open), T('acts.clapY') + (s < 0 ? open * 0.15 : 0), T('acts.clapZ')).sub(m.position),
+      const wrist = V(s * (0.42 + open), T('acts.clapY') + (s < 0 ? open * 0.15 : 0), T('acts.clapZ'))
+          .multiply(m.scale)
+          .sub(m.position)
+          .divide(m.scale),
         P = [
           V(-s * 0.2, 0.05, 0),
           V(s * 0.85, -0.35, 0.25),

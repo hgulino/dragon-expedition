@@ -66,7 +66,7 @@ const fetchShape = (i, kind = 'bin') =>
     .then((r) => (r.ok ? r.arrayBuffer() : null))
     .catch(() => null));
 // The model a place's own scene is played on, if somebody built it, by set number. Only there is a model taken apart.
-const PLAYED = { jungle: 7411, yeti: 7412 };
+const PLAYED = { jungle: 7411, yeti: 7412, junchi: 7413 };
 
 // Everything that was added to a place. Asked for early, while the map is up; then it is there at once.
 export async function modelsOf(place) {

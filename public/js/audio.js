@@ -22,7 +22,8 @@ const files = {},
   fx = {}; // your own files, and the recorded effects
 
 // Your own music files (tape.js).
-let tape = null;
+let tape = null,
+  songPlace = null; // the place whose music is on
 function playTape(buf) {
   const p = tape,
     mine = (loopSrc = { g: p.g, s: { buffer: buf, stop: () => p.stop() } });
@@ -166,10 +167,22 @@ async function revive(dead) {
 let region = 'fortress',
   track = null,
   loopSrc = null;
-export function setRegion(R) {
+// touring: only the idle show passes through, so the music that is on stays on
+export function setRegion(R, touring) {
   region = R.id;
+  if (!touring || !songPlace) songPlace = region;
   place = R;
   ambience();
+  if (track === 'base') {
+    track = null;
+    music('base');
+  }
+}
+
+// A game starts wherever the idle show had got to.
+export function songHere() {
+  if (songPlace === region) return;
+  songPlace = region;
   if (track === 'base') {
     track = null;
     music('base');
@@ -292,7 +305,8 @@ function surroundings() {
   const t = ctx.currentTime,
     calm = still ? 0 : track === 'base' || !track ? 1 : 0.35;
   windBus.gain.setTargetAtTime(T('sound.wind') * calm, t, 0.4);
-  if (loopSrc) loopSrc.g.gain.setTargetAtTime(T('sound.own'), t, 0.2);
+  if (loopSrc)
+    loopSrc.g.gain.setTargetAtTime(T('sound.own') * (loopSrc.s.buffer === files['music-base-jungle'] ? T('sound.jungle') : 1), t, 0.2);
   lifeBus.gain.setTargetAtTime(T('sound.life') * calm, t, 0.4);
   if (wind) {
     const s = Math.max(0, Math.min(1, (gustNow - 0.4) / 0.95)),
@@ -340,7 +354,7 @@ export function music(name) {
   if (!ctx) return;
   drums?.stop();
   // A bonus song is still on: let it play its own ending if it can, otherwise scratch it off.
-  const wired = radio.has(name) && !files[`music-${name}-${region}`] && !files['music-' + name];
+  const wired = radio.has(name) && !files[`music-${name}-${songPlace}`] && !files['music-' + name];
   if (radio.live) {
     if (radio.live.ending || (!wired && radio.finish())) {
       queued = name;
@@ -350,7 +364,6 @@ export function music(name) {
       queued = null;
       silence();
       radio.start(name);
-      song('the old radio: ' + name, 'bonus song');
       return;
     }
     const ms = radio.scratch();
@@ -380,10 +393,10 @@ export function settle() {
 // One place left in Hold & Spin: on the next beat the band stops and only its drummer plays on. A spin without luck scratches him off the record.
 export const lastPlace = {
   on() {
-    if (!ctx || !radio?.has('hold')) return;
+    if (!ctx || !radio?.record()) return;
     const me = radio.live,
       wait = me ? Math.max(0.02, Math.min(0.6, radio.when(me, radio.beat(me, ctx.currentTime) + 1) - ctx.currentTime)) : 0.05;
-    drums.start(...radio.record('hold'), wait, radio.speed('hold'));
+    drums.start(...radio.record(), wait, radio.speed());
     if (me) radio.drop(me, wait);
     silence();
     queued = null;
@@ -399,35 +412,39 @@ export const lastPlace = {
     const s = drums.scratch();
     quiet = ctx.currentTime + s + 0.2;
     heard({ cue: 'last place: nothing landed', file: 'record scratch', secs: s });
-    if (again) drums.start(...radio.record('hold'), s + 0.2, radio.speed('hold'));
+    if (again) drums.start(...radio.record(), s + 0.2, radio.speed());
   },
   // band: the rest of the band comes back in, right where it does after that solo
   off(band) {
     if (!drums) return;
     drums.stop();
     if (!band || track !== 'hold') return;
-    if (files['music-hold-' + region] || files['music-hold']) put('hold', false);
+    if (files['music-hold-' + songPlace] || files['music-hold']) put('hold', false);
     else {
-      radio.start('hold', radio.record('hold')[0].drums.band, Math.max(0, quiet - ctx.currentTime));
-      song('the old radio: hold', 'bonus song');
+      radio.start('hold', radio.record()[0].drums.band, Math.max(0, quiet - ctx.currentTime));
     }
   },
 };
 let drums = null,
   quiet = 0, // until when the needle is still being dragged off
   radio = null,
+  playing = null, // the record announced last in the list of sounds
   queued = null,
   hold = 0,
   late = null; // late: a song that was asked for before its record had loaded
 function onAir() {
   if (!radio || ctx.state !== 'running') return;
   radio.tick();
+  if (radio.live !== playing) {
+    playing = radio.live;
+    if (playing) song('the old radio: ' + playing.D.name, 'bonus song');
+  }
   tape.tick();
   if (late && late === track && !radio.live && radio.has(late)) put(late, true);
   if (queued && !radio.live && ctx.currentTime > hold) {
     const n = queued;
     queued = null;
-    put(n, radio.has(n) && !files[`music-${n}-${region}`] && !files['music-' + n]);
+    put(n, radio.has(n) && !files[`music-${n}-${songPlace}`] && !files['music-' + n]);
   }
 }
 function silence() {
@@ -443,15 +460,14 @@ function put(name, wired) {
   if (wired) {
     silence();
     radio.start(name);
-    song('the old radio: ' + name, 'bonus song');
     return;
   }
-  const buf = files[`music-${name}-${region}`] || files['music-' + name];
+  const buf = files[`music-${name}-${songPlace}`] || files['music-' + name];
   if (buf && loopSrc?.s.buffer === buf) return; // the same recording plays on when the place changes
   if (!buf && name !== 'base') {
     late = name;
     if (!loopSrc) {
-      const b = files['music-base-' + region] || files['music-base'];
+      const b = files['music-base-' + songPlace] || files['music-base'];
       if (b) {
         playTape(b);
         song(b.url.split('/').pop(), 'music');

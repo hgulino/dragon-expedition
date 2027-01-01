@@ -7,6 +7,7 @@ const PIECE = 20,
   PRE = 12,
   POST = 4,
   JOIN = 0.012,
+  CROSS = 1.5, // seconds in which one song fades into another
   RATES = [[11025, 12000, 8000], 0, [22050, 24000, 16000], [44100, 48000, 32000]];
 const KBPS = [
   [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
@@ -70,8 +71,15 @@ export class Tape {
       this.live.off = 0;
       return;
     }
-    this.halt();
-    const me = (this.live = { url, srcs: [], off: 0, next: 0 }),
+    const g = this.ctx.createGain(),
+      now = this.ctx.currentTime;
+    g.connect(this.g);
+    if (this.live) {
+      g.gain.setValueAtTime(0, now);
+      g.gain.linearRampToValueAtTime(1, now + CROSS);
+    }
+    this.halt(CROSS);
+    const me = (this.live = { url, g, srcs: [], off: 0, next: 0 }),
       k = (me.k = await this.open(url));
     if (this.live !== me) return;
     if (!k.f) {
@@ -81,7 +89,7 @@ export class Tape {
         from = k.at % k.whole.duration;
       s.buffer = k.whole;
       s.loop = true;
-      s.connect(this.g);
+      s.connect(me.g);
       s.start(0, from);
       me.srcs.push({ s, t: this.ctx.currentTime, pos: from, d: Infinity });
       return;
@@ -109,7 +117,7 @@ export class Tape {
         d = (b - a) * f.len;
       s.buffer = buf;
       s.connect(g);
-      g.connect(this.g);
+      g.connect(me.g);
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(1, t + JOIN);
       g.gain.setValueAtTime(1, t + d);
@@ -135,7 +143,7 @@ export class Tape {
         if (this.live === me) this.halt();
       }, 1200);
   }
-  halt() {
+  halt(fade = 0.02) {
     const me = this.live;
     this.live = null;
     if (!me) return;
@@ -143,9 +151,11 @@ export class Tape {
     const now = this.ctx.currentTime,
       x = me.srcs.filter((s) => s.t <= now).at(-1);
     if (x && me.k) me.k.at = x.pos + now - x.t;
+    me.g.gain.cancelScheduledValues(now);
+    me.g.gain.setTargetAtTime(0, now, fade / 4);
     for (const { s } of me.srcs)
       try {
-        s.stop();
+        s.stop(now + fade);
       } catch {
         /* over */
       }

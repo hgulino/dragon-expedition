@@ -136,6 +136,7 @@ for (const [text, what] of [
   ['Villain chase', 'chase'],
   ['Kilroy and the amber gem', 'theft'],
   ['Pippin and the green gem', 'hideout'],
+  ['Johnny and the red gem', 'passage'],
   ['The Aero Nomad', 'airlift'],
   ['Dragon strike', 'strike'],
   ['Last chest drums', 'last'],

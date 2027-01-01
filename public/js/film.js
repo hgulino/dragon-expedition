@@ -420,6 +420,7 @@ export async function runFilm(o) {
         const e = boxes[i],
           art = e.firstChild;
         art.classList.add(bg === 'reels' ? 'reels' : 'land');
+        art.classList.toggle('round', bg === 'junchi');
         if (bg !== 'reels') art.style.setProperty('--bg', `url(${asset(`/art/bg/${bg}.webp`)})`);
         e.lastChild.textContent = words;
         boxes[i - 1]?.classList.remove('now');

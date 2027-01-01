@@ -76,6 +76,7 @@ const PARTS = [
   '4738a',
   '4739a', // the treasure chest
   '30132', // Lord Sinister's revolver
+  '30141', // Johnny Thunder's rifle
   '30152', // Dr. Kilroy's magnifying glass
   '6141', // the studs: plate 1 x 1 round
   '6020',

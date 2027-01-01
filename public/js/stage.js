@@ -15,7 +15,7 @@ import { sfx, cry } from './audio.js';
 import { Acts } from './acts.js';
 import { Theft } from './theft.js';
 import { Hideout } from './hideout.js';
-import { starRing } from './stars.js';
+import { Passage } from './passage.js';
 import { mix, canvas } from './util.js';
 
 const V = (a) => new THREE.Vector3(...a);
@@ -40,7 +40,6 @@ export class Stage {
     this.push = 0;
     this.shake = 0;
     this.strike = 0;
-    this.still = false; // the picture is frozen: see intro.js
     this.jaw = 0;
     this.lap = 0;
     this.excite = 0;
@@ -114,15 +113,17 @@ export class Stage {
           tone: { value: new THREE.Color(1, 1, 1) },
           tk: { value: 0 },
           turn: { value: 0 },
+          round: { value: 0 },
         },
         vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader: `varying vec2 u; uniform vec3 top,mid,low,sun; uniform float t,aur,flash,on,tk,lit,turn; uniform sampler2D pic; uniform vec4 fit; uniform vec3 tone;
+        fragmentShader: `varying vec2 u; uniform vec3 top,mid,low,sun; uniform float t,aur,flash,on,tk,lit,turn,round; uniform sampler2D pic; uniform vec4 fit; uniform vec3 tone;
         void main(){ vec3 c=mix(low,mid,smoothstep(.28,.5,u.y)); c=mix(c,top,smoothstep(.45,.86,u.y));
           vec2 d=(u-vec2(.5,.56))*vec2(220.,50.); float r=length(d), a=atan(d.y,d.x);
           float rays=smoothstep(.35,.65,.5+.5*sin(a*18.+t*.12)); c+=sun*rays*.13*smoothstep(26.,4.,r);
           c=mix(c,sun,smoothstep(8.6,8.4,r)*.93); c+=sun*.35*exp(-max(r-8.5,0.)*.3)*step(8.5,r);
-          // the painting, mirrored at its edges so any screen shape is covered
-          if(on>.5){ vec2 w=(u-.5)*vec2(275.,62.5)+vec2(0.,5.), p=vec2(w.x/fit.x+.5+fit.w+turn,(w.y+1.)/fit.y+fit.z); p.x=1.-abs(mod(p.x,2.)-1.); p.y=min(p.y,.998); c=texture2D(pic,p).rgb; float L=dot(c,vec3(.3,.55,.15)); c=mix(c,tone*(L*1.5+.05),tk); c+=sun*rays*.05*smoothstep(26.,4.,r); }
+          // the painting, mirrored at its edges so any screen shape is covered. round: it closes on itself; more than 1: as seen from its middle, so many studs away
+          if(on>.5){ vec2 w=(u-.5)*vec2(275.,62.5)+vec2(0.,5.); if(round>1.5){ float a=atan(w.x/round); w=vec2(a*47.6,5.4+(w.y-5.4)*cos(a)*47.6/round); }
+            vec2 p=vec2(w.x/fit.x+.5+fit.w+turn,(w.y+1.)/fit.y+fit.z); if(round<.5) p.x=1.-abs(mod(p.x,2.)-1.); p.y=clamp(p.y,.002,.998); c=texture2D(pic,p).rgb; float L=dot(c,vec3(.3,.55,.15)); c=mix(c,tone*(L*1.5+.05),tk); if(round<.5) c+=sun*rays*.05*smoothstep(26.,4.,r); }
           float w=.60+.07*sin(u.x*14.+t*.25)+.03*sin(u.x*37.-t*.4), k=exp(-pow((u.y-w)*(u.y>w?9.:34.),2.))*(.55+.45*sin(u.x*90.+sin(u.x*23.+t*.6)*4.)); c+=aur*k*mix(vec3(.05,.75,.4),vec3(.4,.15,.8),smoothstep(.0,.14,u.y-w));
           c+=flash*vec3(.5,.45,.7);
           gl_FragColor=vec4(c*lit,1.); 
@@ -144,7 +145,10 @@ export class Stage {
       a = Math.atan2(d.x, -d.z);
     this.sky.rotation.y = -a;
     this.sky.position.set((c?.position.x || 0) + far * Math.sin(a), 5, (c ? c.position.z : 17.6) - far * Math.cos(a));
-    this.sky.material.uniforms.turn.value = a * 0.9;
+    const u = this.sky.material.uniforms,
+      all = this.region?.photo?.[3]; // so many of this picture go all the way round
+    u.round.value = all ? (c ? far : 1) : 0;
+    u.turn.value = all ? (a * all) / (2 * Math.PI) : a * 0.9;
   }
 
   discard(list) {
@@ -166,7 +170,6 @@ export class Stage {
     this.doom?.done();
     this.ending = this.doom = null;
     this.emp.root.scale.setScalar(this.emp.size || 1);
-    this.daze(false);
     this.discard((this.bits || []).map((b) => b.g));
     this.bits = [];
     this.stopChase();
@@ -245,8 +248,9 @@ export class Stage {
       modelsOf(R.id).then((list) => {
         if (this.set !== set || !list.length) return;
         set.group.add(...list);
+        set.nature?.settle(list, set.hide.includes('plate'));
         const m = !R.party && list.find((o) => o.userData.moving);
-        if (m) this.play = new { jungle: Theft, yeti: Hideout }[R.id](this, m.userData.moving);
+        if (m) this.play = new { jungle: Theft, yeti: Hideout, junchi: Passage }[R.id](this, m.userData.moving);
       });
     {
       const u = this.sky.material.uniforms,
@@ -256,7 +260,10 @@ export class Stage {
         if (this.region !== R || !t) return;
         u.pic.value = t;
         u.on.value = 1;
+        t.wrapS = R.photo?.[3] ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+        t.needsUpdate = true;
         u.fit.value.set(wide, (wide * t.image.height) / t.image.width, band, shift || 0);
+        if (!this.play?.k) this.backdrop();
       });
     }
     this.weather = buildWeather(R.weather);
@@ -354,7 +361,6 @@ export class Stage {
     const v = who === 'hero' ? this.hero : this.boss;
     if (!v || v === this.villain) return;
     this.acts.reset();
-    this.daze(false);
     this.away = 0;
     this.chasing = this.ducking = null;
     this.heroAct = null;
@@ -374,17 +380,6 @@ export class Stage {
     q.act = q.search;
     this.heroAct = 0;
     return true;
-  }
-  // Stars round the villain's head, after a hard landing. They stay for the whole bonus.
-  daze(on = true) {
-    this.dizzy?.o.removeFromParent();
-    this.dizzy = null;
-    const v = this.villain;
-    if (!on || !v?.beast) return;
-    const o = (this.ring ||= starRing(1.55, 0.36)); // the same stars every time
-    o.position.y = v.reach * T('theft.starsHigh');
-    v.body.add(o);
-    this.dizzy = { o, t: 0 };
   }
   // Work out where the villain has to stand so that his hips sit at screen height frame.hip and his head just fits under frame.top.
   fitVillain() {
@@ -758,6 +753,7 @@ export class Stage {
       l.rotation.x = 0.05 * Math.sin(t * 0.9 + l.userData.p * 2);
     }
     for (const m of this.set.movers) m.f(m.o, t);
+    this.set.nature?.update(t, this.gust);
 
     // Weather: gusts rise and fall, and features whip it up
     const W = this.region.weather,
@@ -969,15 +965,6 @@ export class Stage {
     cp.needsUpdate = true;
     e.cape.geometry.computeVertexNormals();
     this.acts.update(dt);
-    if (this.dizzy) {
-      const q = this.dizzy,
-        b = this.villain.body.rotation,
-        k = T('theft.dizzy') * (0.35 + 0.65 * Math.exp(-q.t / 7));
-      q.t += dt;
-      q.o.next(t, Math.min(1, q.t * 1.5));
-      b.z += 0.075 * k * Math.sin(t * 1.9);
-      b.y += 0.12 * k * Math.sin(t * 1.3 + 1);
-    }
     this.play?.update(t, dt);
     this.set.fly?.(this, dt);
     if (this.doom) poseDoom(this, dt);

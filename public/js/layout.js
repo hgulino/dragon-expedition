@@ -120,10 +120,10 @@ function cinema(W, H, tall) {
   S.frame = { top: 0, hip: h, width: W };
   S.signs = null;
 }
-// Into the cinema and out again. The lights go down first; the way back is behind the falling stones.
-export async function film(on) {
-  const dark = (a, b, ms) => tween(ms, (t) => ($('#curtain').style.opacity = a + (b - a) * t), undefined, true);
-  if (on) await dark(0, 1, 380);
+// The lights go down, or up again
+export const lights = (up) => tween(up ? 520 : 380, (t) => ($('#curtain').style.opacity = up ? 1 - t : t), undefined, true);
+// Into the cinema and out again. Only while the lights are down, or behind the falling stones.
+export function film(on) {
   game.film = on;
   document.body.classList.toggle('film', on);
   if (!on) {
@@ -132,8 +132,6 @@ export async function film(on) {
     glc.style.top = '';
   }
   layout();
-  if (on) return () => dark(1, 0, 520);
-  $('#curtain').style.opacity = 0;
 }
 
 // ---------- HUD ----------

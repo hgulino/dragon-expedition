@@ -20,9 +20,9 @@ const FRAMES = 12;
 let r, scene, cam, key, rim;
 // Portraits: [centre y, half height] in model units
 const CROP = {
-  tygurah: [4.2, 2.1],
-  yeti: [4.15, 2.1],
-  junchi: [4.35, 2.2],
+  tygurah: [6.4, 3.05],
+  yeti: [6.35, 3.05],
+  junchi: [6.5, 3.15],
   sinister: [4.25, 2.1],
   nganpa: [3.95, 1.95],
   emperor: [3.65, 1.95],
@@ -647,6 +647,7 @@ const POSE = {
   emperor: [-0.35, -0.35, 0.1],
   kilroy: [-0.45, -2.45, 0.12],
   pippinWinter: [-0.4, -0.4, 0.16],
+  johnny: [-0.15, -0.6, 0.14],
 };
 function figure(id) {
   const q = CAST[id](),

@@ -1,5 +1,7 @@
 // What the stories on the way into a bonus have in common: a small play with two figures on the LEGO model of a set that stands in the place.
 // theft.js is the one for the Jungle, hideout.js the one for the Yeti. moving.js takes the model apart for them.
+// Each is told in two halves, begin() and finish(), with the bonus in between: somebody takes the gem and a monster wakes up. While the reels turn
+// the monster holds on to them, wide awake, and only when everything is won and counted do we hear how it ends.
 // Places are measured from the middle of the model's baseplate in LDraw numbers (20 = one stud): x to the right, up, and z away from us.
 import { THREE } from './models.js';
 import { T, tween, wait } from './core.js';
@@ -10,12 +12,31 @@ const PACE = 1.1, // everything they do takes this much longer than the numbers 
   FALL = 300; // studs per second, per second, for the model: fast enough to look heavy
 export const V = (...a) => new THREE.Vector3(...a);
 export const SOFT = [0.4, 0, 0.3, 1];
+// Where the hand of an arm hangs when it is not turned at all, seen from the shoulder: the middle of the grip
+const hang = (arm) => {
+  const o = arm.grip || arm.hand,
+    p = V(0, arm.grip ? 0 : -0.37, 0);
+  for (let n = o; n !== arm; n = n.parent) p.applyMatrix4((n.updateMatrix(), n.matrix));
+  return p.multiply(arm.scale);
+};
+// A thing with a handle across it, like a rifle, in a hand: turns the wrist, and the thing about its handle, until its barrel points to `to` (seen from the
+// body). near: of the two ways the wrist can be turned for that, the one nearest to this is taken.
+export const level = (arm, o, to, near = Math.PI / 2) => {
+  const { wrist, grip } = arm,
+    t = to.clone().normalize().applyQuaternion(arm.quaternion.clone().invert()).applyQuaternion(wrist.parent.quaternion.clone().invert()), // seen from the hand's post, about which the wrist turns
+    a = Math.acos(clamp((-Math.tan(grip.rotation.x) * t.z) / Math.hypot(t.x, t.y), -1, 1)),
+    turn = (r) => Math.atan2(Math.sin(r), Math.cos(r)),
+    off = -Math.atan2(t.x, t.y);
+  wrist.rotation.z = [off + a, off - a].map(turn).sort((p, q) => Math.abs(turn(p - near)) - Math.abs(turn(q - near)))[0];
+  t.applyQuaternion(wrist.quaternion.clone().invert()).applyQuaternion(grip.quaternion.clone().invert());
+  o.rotation.set(0, Math.atan2(t.x, t.z), 0);
+};
 
 export class Play {
   // A: from takeApart(), standing in the scene already. shots: the camera's places: what it looks at, how much of the model fits on the screen
   // (studs high and wide), and from where (degrees up and sideways; roll = tipped over, far = studs to the painted landscape). cat: who comes after man.
   constructor(stage, A, shots, cat, man) {
-    Object.assign(this, { S: stage, A, shots, cat, man, k: 0, time: 0, loose: [], done: false, running: false });
+    Object.assign(this, { S: stage, A, shots, cat, man, k: 0, time: 0, loose: [], half: false, done: false, running: false });
     this.view = { ...shots.all };
     for (const q of [cat, man]) {
       q.root.traverse((m) => {
@@ -59,6 +80,31 @@ export class Play {
     b.o.position.y = b.y;
     if (b.move) b.move(b, clamp((b.from - b.y) / (b.from - b.low)), dt);
   }
+  // The shot as it is now; a story whose camera goes round with something changes it here
+  mark(v) {
+    return v;
+  }
+  // Turns an arm at the shoulder until its hand is on a place (or points at it, when it is too far away). on: 0 to 1, how much of the way from the pose
+  // `from` ({ x, z }, the arm's turns). Gives how far the hand still is from there, in studs.
+  touch(q, arm, x, up, z, on = 1, from = null) {
+    const g = (arm.reach ||= hang(arm)),
+      d = this.A.box.localToWorld(this.A.at(x, up, z));
+    this.A.box.updateWorldMatrix(true, false);
+    q.body.updateWorldMatrix(true, false);
+    q.body.worldToLocal(d).sub(arm.position);
+    const far = d.length(),
+      L = Math.hypot(g.x, g.y),
+      a = Math.atan2(g.y, g.x),
+      w = Math.acos(clamp(((d.x / far) * g.length()) / L, -1, 1)),
+      near = [w - a, -w - a].map((r) => Math.atan2(Math.sin(r), Math.cos(r))).sort((m, n) => Math.abs(m) - Math.abs(n))[0],
+      y = g.x * Math.sin(near) + g.y * Math.cos(near);
+    let s = Math.atan2(d.z, d.y) - Math.atan2(g.z, y);
+    if (s > 1.2) s -= 2 * Math.PI; // arms go up at the front
+    if (s < -4.4) s += 2 * Math.PI;
+    from ||= { x: arm.rotation.x, z: arm.rotation.z };
+    arm.rotation.set(mix(from.x, s, on), 0, mix(from.z, near, on));
+    return far - g.length();
+  }
   // While the story plays (this.k = 1) the camera is the scene's own. Called last, when the ordinary camera has its place.
   aim(c) {
     if (!this.k) return;
@@ -67,7 +113,7 @@ export class Play {
       c.updateProjectionMatrix();
     }
     const S = this.S,
-      v = this.view;
+      v = this.mark(this.view);
     this.turned = new THREE.Euler().setFromQuaternion(this.A.box.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y;
     const size = this.A.box.getWorldScale(V()).x,
       tan = Math.tan(c.fov / 114.592),
@@ -120,45 +166,16 @@ export class Play {
     return wait((ms * PACE) / T('theft.speed'), true);
   }
 
-  // The monster alone, from the front and a little from below, on a canvas with nothing behind it
-  portrait() {
-    const S = this.S,
-      r = S.renderer,
-      q = this.cat.root,
-      on = [q.visible, this.stars.visible],
-      lit = [];
-    q.visible = true;
-    this.stars.visible = false;
-    this.A.box.updateMatrixWorld(true);
-    q.traverse((m) => m.layers.enable(3));
-    S.scene.traverse((m) => m.isLight && !m.layers.isEnabled(3) && (lit.push(m), m.layers.enable(3)));
-    const b = new THREE.Box3().setFromObject(q),
-      mid = b.getCenter(V()),
-      c = new THREE.PerspectiveCamera(24, S.w / S.h, 0.1, 200),
-      way = q.getWorldDirection(V()),
-      tall = b.max.y - b.min.y,
-      far = (tall * 1.08) / 2 / Math.tan((12 * Math.PI) / 180);
-    way.applyAxisAngle(V(0, 1, 0), 0.32);
-    c.position.copy(mid).addScaledVector(way, far);
-    c.position.y -= tall * 0.22;
-    c.lookAt(mid);
-    c.layers.set(3);
-    const fog = S.scene.fog;
-    S.scene.fog = null;
-    r.render(S.scene, c);
-    S.scene.fog = fog;
-    const o = document.createElement('canvas'),
-      w = Math.min(r.domElement.width, Math.round(r.domElement.height * 1.25));
-    o.width = w;
-    o.height = r.domElement.height;
-    o.getContext('2d').drawImage(r.domElement, (w - r.domElement.width) / 2, 0);
-    q.traverse((m) => m.layers.disable(3));
-    for (const m of lit) m.layers.disable(3);
-    [q.visible, this.stars.visible] = on;
-    r.render(S.scene, S.camera);
-    return o;
+  // The half that is next. It always ends with everything in its place, however much of a hurry somebody was in.
+  async run(on) {
+    const two = this.half;
+    this.running = true;
+    this.k = 1;
+    await (two ? this.finish(on) : this.begin(on));
+    if (this.S.play !== this || !this.running) return;
+    if (two) this.wreck();
+    else this.middle();
   }
-
   stand(q) {
     q.step.L.rotation.x = q.step.R.rotation.x = 0;
     q.body.rotation.z = 0;
@@ -215,11 +232,10 @@ export class Play {
     this.hat.position.set(0, 0, 0);
     this.hat.rotation.set(0, 0, 0);
   }
-  // Also where a button tap jumps to: everything that still hangs in the air comes to rest.
+  // Everything that still hangs in the air comes to rest
   settle() {
     this.moving = null;
     this.running = false;
-    this.done = true;
     for (const b of this.loose) {
       b.wait = 0;
       b.onHit = null;
@@ -227,10 +243,21 @@ export class Play {
       for (let i = 0; i < 200 && !b.still; i++) this.drop(b, 0.02);
     }
   }
-  // Behind the falling stones: the two of them go, what they did to the place stays
+  // How it is left after the first half, and after the second
+  middle() {
+    this.half = true;
+    this.settle();
+  }
+  wreck() {
+    this.half = this.done = true;
+    this.settle();
+  }
+  // While nobody can see it the camera goes back to the reels. The adventurer goes with it; what the two of them did to the place stays, and so does
+  // a monster who has come to his end.
   clear() {
-    this.k = this.dizzy = 0;
-    if (!this.done) this.wreck();
-    this.man.root.visible = this.cat.root.visible = false;
+    this.k = 0;
+    if (this.running) this.half ? this.wreck() : this.middle();
+    this.man.root.visible = false;
+    this.cat.root.visible = this.done;
   }
 }

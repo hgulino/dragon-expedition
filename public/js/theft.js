@@ -31,26 +31,26 @@ const SHOTS = {
   map: { x: 0, up: 190, z: 6, high: 4.2, wide: 6, pitch: 28, yaw: -116 },
   brush: { x: 4, up: 160, z: -34, high: 4.8, wide: 6, pitch: 6, yaw: 44 },
   face: { x: -16, up: 186, z: 0, high: 4.6, wide: 7, pitch: 1, yaw: 78 },
-  reveal: { x: 112, up: 194, z: 0, high: 8.4, wide: 11, pitch: -5, yaw: -90 }, // through his eyes
-  phew: { x: -14, up: 202, z: 0, high: 4.4, wide: 6, pitch: 2, yaw: 66 },
+  reveal: { x: 112, up: 206, z: 0, high: 10.4, wide: 13, pitch: -5, yaw: -90 }, // through his eyes
+  phew: { x: -12, up: 200, z: 0, high: 4.5, wide: 6, pitch: 2, yaw: 46 },
   glitter: { x: 66, up: 158, z: 0, high: 4.4, wide: 6, pitch: 15, yaw: -34 },
   joy: { x: 14, up: 186, z: 0, high: 9.6, wide: 12, pitch: 3, yaw: -18 },
   hand: { x: 56, up: 174, z: 0, high: 5.6, wide: 8, pitch: 7, yaw: -24 },
   mine: { x: 42, up: 188, z: 0, high: 6.2, wide: 8, pitch: 2, yaw: 24 },
-  eyes: { x: 116, up: 205, z: 0, high: 3.8, wide: 5, pitch: -3, yaw: -58 },
-  roar: { x: 90, up: 205, z: 0, high: 9, wide: 11, pitch: -4, yaw: -40 },
+  eyes: { x: 104, up: 266, z: 0, high: 4.6, wide: 6, pitch: -3, yaw: -58 },
+  roar: { x: 90, up: 216, z: 0, high: 12, wide: 14, pitch: -4, yaw: -40 },
   fright: { x: 34, up: 196, z: 0, high: 5, wide: 7, pitch: 3, yaw: 30 },
   ahead: { x: -75, up: 168, z: 0, high: 9, wide: 12, pitch: 3, yaw: -64 },
   box: { x: -4, up: 171, z: 0, high: 23.5, wide: 27, pitch: 18, yaw: -55, far: 29 }, // the picture on the box of the set
-  land: { x: -62, up: 160, z: 0, high: 11, wide: 15, pitch: 7, yaw: -16 },
-  safe: { x: -136, up: 196, z: 0, high: 7.6, wide: 10, pitch: 4, yaw: -89 },
-  slip: { x: -152, up: 178, z: 4, high: 8.8, wide: 11.5, pitch: 8, yaw: -30 },
-  miss: { x: -136, up: 186, z: 0, high: 8.6, wide: 12, pitch: 3, yaw: -8 },
-  boards: { x: -12, up: 108, z: 0, high: 8, wide: 11, pitch: 50, yaw: -22 },
-  teeter: { x: -84, up: 160, z: 0, high: 10.5, wide: 14, pitch: 22, yaw: -34 },
-  pit: { x: -80, up: 92, z: 0, high: 12, wide: 16, pitch: 46, yaw: -16 },
+  land: { x: -62, up: 176, z: 0, high: 13, wide: 17, pitch: 7, yaw: -16 },
+  safe: { x: -136, up: 212, z: 0, high: 9, wide: 11, pitch: 4, yaw: -89 },
+  slip: { x: -146, up: 196, z: 4, high: 11, wide: 14, pitch: 8, yaw: -30 },
+  miss: { x: -130, up: 200, z: 0, high: 10.8, wide: 14.5, pitch: 3, yaw: -8 },
+  boards: { x: 14, up: 108, z: 0, high: 8.6, wide: 12, pitch: 50, yaw: -22 },
+  teeter: { x: -84, up: 180, z: 0, high: 13, wide: 17, pitch: 22, yaw: -34 },
+  pit: { x: -80, up: 112, z: 0, high: 14, wide: 18, pitch: 46, yaw: -16 },
   lucky: { x: -148, up: 196, z: 0, high: 6.2, wide: 9, pitch: 2, yaw: -62 },
-  dazed: { x: -84, up: 84, z: 0, high: 7.6, wide: 11, pitch: 36, yaw: -10 },
+  dazed: { x: -84, up: 140, z: 0, high: 9.6, wide: 13, pitch: 36, yaw: -10 },
 };
 
 export class Theft extends Play {
@@ -104,8 +104,8 @@ export class Theft extends Play {
     map.add(face);
     map.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, READER, 0), V(READER, 0, 0), V(0, 0, -1)));
     this.map = new THREE.Group().add(map);
-    this.stars = starRing(1.7, 0.42);
-    this.stars.position.y = 3.9;
+    this.stars = starRing(2.35, 0.54);
+    this.stars.position.y = 4.9;
     this.cat.body.add(this.stars);
     // what his arms leave behind when they swing
     const pale = new Map(),
@@ -132,7 +132,7 @@ export class Theft extends Play {
   // Everything back in its place
   reset() {
     const { piece } = this.A;
-    this.done = this.running = false;
+    this.half = this.done = this.running = false;
     this.k = this.dizzy = this.shaky = this.creak = 0;
     this.loose = [];
     for (const o of [...this.planks, this.gem, ...this.fires]) {
@@ -324,8 +324,9 @@ export class Theft extends Play {
   }
 
   // on: { step(), rustle(), reveal(), meet(), pocket(), word(text, where, size, tilt, ms), say(text, where, ms), find(x, y), grab(where), wake(),
-  // roar(x, y), scream(), slide(), crash(n, x, y), drop(), bump(x, y), clatter(), stars() }. Ends with Tygurah in the pit.
-  async run(on) {
+  // roar(x, y), scream(), slide(), crash(n, x, y), drop(), bump(x, y), clatter(), stars() }.
+  // The first half ends with Tygurah awake,
+  async begin(on) {
     const S = this.S,
       { man, cat } = this,
       ok = () => S.play === this && this.running,
@@ -333,8 +334,6 @@ export class Theft extends Play {
         (q, up = 130) =>
         () =>
           this.screen(q.x, q.up + up, q.z);
-    this.running = true;
-    this.k = 1;
     man.root.visible = true;
     man.root.rotation.x = 0;
     this.stand(man);
@@ -411,7 +410,7 @@ export class Theft extends Play {
     man.root.visible = false;
     cat.root.visible = true;
     this.glow = 1;
-    this.cut('reveal', 1500, { high: 4.6, wide: 6, roll: T('theft.roll') });
+    this.cut('reveal', 1500, { up: 252, high: 5.4, wide: 7, roll: T('theft.roll') });
     on.reveal();
     await this.rest(1600);
     if (!ok()) return;
@@ -456,6 +455,8 @@ export class Theft extends Play {
 
     // he jumps for joy, his hat a little higher and lands beside it
     this.cut('joy', 1700);
+    this.bushes[1].hand = true;
+    this.bushes[1].goal = 0.45; // out of the way of his arms
     {
       const x0 = man.x;
       on.word('!!', over(man, 145), 7, 8, 800);
@@ -481,7 +482,7 @@ export class Theft extends Play {
       720,
       (t) => {
         man.armL.rotation.set(mix(-2.5, -1.15, t), 0, mix(0.75, -0.12, t));
-        man.armR.rotation.set(mix(-2.5, -0.5, t), 0, mix(-1.15, -0.2, t));
+        man.armR.rotation.set(mix(-2.5, -0.5, t), 0, mix(-1.15, -0.45, t ** 4));
         man.body.rotation.x = 0.2 * t;
       },
       SOFT,
@@ -521,19 +522,58 @@ export class Theft extends Play {
       cat.root.position.y = this.A.at(...STATUE).y + 0.05 * Math.abs(Math.sin(t * 46));
     });
     if (!ok()) return;
-    this.cut('roar', 1700, { high: 8 });
+    this.cut('roar', 1700, { high: 10.6 });
     on.roar(...this.screen(105, 330, 0));
     S.impact(1.3);
     await this.go(
       460,
       (t) => {
-        cat.armL.rotation.set(mix(-1.2, -2.6, t), 0, mix(0.3, 0.55, t));
-        cat.armR.rotation.set(mix(-1.2, -2.6, t), 0, mix(-0.3, -0.55, t));
+        cat.armL.rotation.set(mix(-1.2, -2.6, t), 0, 0.3 - 0.12 * t);
+        cat.armR.rotation.set(mix(-1.2, -2.6, t), 0, 0.12 * t - 0.3); // no wider than the arch
         cat.body.rotation.x = -0.18 * t;
       },
       [0.3, 0, 0.3, 1.5],
     );
-    await this.rest(900);
+    await this.rest(1100);
+  }
+  // and the second one, when the bonus is over, with Tygurah in the pit.
+  async finish(on) {
+    const S = this.S,
+      { man, cat } = this,
+      ok = () => S.play === this && this.running,
+      over =
+        (q, up = 130) =>
+        () =>
+          this.screen(q.x, q.up + up, q.z);
+    // they are still standing there
+    man.root.visible = cat.root.visible = true;
+    man.root.rotation.x = 0;
+    this.stand(man);
+    this.put(man, 34, DECK, 0, Math.PI / 2);
+    this.put(cat, ...STATUE, -Math.PI / 2);
+    this.hold(this.gem, man.armL);
+    man.armL.rotation.set(-2.1, 0, -0.12);
+    man.armR.rotation.set(0.2, 0, -0.2);
+    man.head.rotation.set(-0.18, 0, 0);
+    man.body.rotation.x = -0.05;
+    for (const [i, b] of this.bushes.entries()) {
+      b.hand = true;
+      b.goal = i ? 0.45 : 1;
+    }
+    this.cut('roar', 1500, { high: 10.6 });
+    await this.go(
+      420,
+      (t) => {
+        cat.armL.rotation.set(mix(-1.7, -2.6, t), 0, 0.18);
+        cat.armR.rotation.set(mix(-1.7, -2.6, t), 0, -0.18);
+        cat.body.rotation.x = -0.18 * t;
+      },
+      [0.3, 0, 0.3, 1.5],
+    );
+    if (!ok()) return;
+    on.roar(...this.screen(105, 330, 0));
+    S.impact(1.3);
+    await this.rest(820);
     if (!ok()) return;
     // His hat jumps. From here on he has the gem in his right hand and the glass in the left, as on the box.
     this.cut('fright', 1600);
@@ -552,10 +592,6 @@ export class Theft extends Play {
     man.root.rotation.x = 0;
     man.head.rotation.set(0, 0, 0);
     man.body.rotation.x = 0;
-    for (const b of this.bushes) {
-      b.hand = false;
-      b.goal = 0;
-    }
 
     // back along the bridge, straight at us, as fast as his legs go
     this.cut('ahead', 2400);
@@ -682,10 +718,10 @@ export class Theft extends Play {
 
     // one board after the other. He has never had to think about floors before
     this.creak = 1.1;
-    this.cut('boards', 1700, { x: -40 });
+    this.cut('boards', 1700, { x: -14 });
     await this.rest(1180);
     if (!ok()) return;
-    this.cut('teeter', 2400, { high: 9.4 });
+    this.cut('teeter', 2400, { high: 11.8 });
     await this.go(620, (t) => {
       cat.body.rotation.x = mix(0.2, 0.34, Math.min(1, t * 2));
       cat.armL.rotation.set(mix(-1.25, -0.9, t), 0, mix(-0.5, 0.7, t));
@@ -702,7 +738,8 @@ export class Theft extends Play {
     if (!ok()) return;
     this.cut('pit', 1900);
     this.creak = 0;
-    cat.armL.rotation.z = cat.armR.rotation.z = 0; // straight up: the pit is no wider than he is
+    cat.armL.rotation.z = -0.16; // straight up: the pit is no wider than he is
+    cat.armR.rotation.z = 0.16;
     this.fall(cat, 14, () => on.crash(1, ...this.screen(cat.x, 50, -20)), 1);
     await out;
     await this.rest(1000);
@@ -731,7 +768,12 @@ export class Theft extends Play {
     this.cut('dazed', 2400);
     on.stars();
     await this.rest(1900);
-    this.wreck();
+  }
+  hold(o, arm) {
+    arm.grip.add(o);
+    o.position.set(0, 0, 0);
+    o.rotation.set(0, 0, 0);
+    o.visible = true;
   }
   // The picture on the box of set 7411, in slow motion: the frame shoots out, the boards dance, Dr. Kilroy skids backwards with the gem in the air, and
   // the statue is right behind him with swinging arms. They leave a trail, as they do on the box.
@@ -743,6 +785,10 @@ export class Theft extends Play {
     cat.body.rotation.x = 0.12;
     this.stand(man);
     for (const g of this.trail) g.o.visible = true;
+    for (const b of this.bushes) {
+      b.hand = true;
+      b.goal = 0.75; // he brushes them aside
+    }
     await this.go(
       1900,
       (t) => {
@@ -777,6 +823,10 @@ export class Theft extends Play {
       [0, 0, 1, 1],
     );
     for (const g of this.trail) g.o.visible = false;
+    for (const b of this.bushes) {
+      b.hand = false;
+      b.goal = 0.3;
+    }
     this.planks.forEach((p) => {
       p.position.copy(p.userData.home);
       p.rotation.set(0, 0, 0);
@@ -818,8 +868,21 @@ export class Theft extends Play {
       });
     return Object.assign(all, { under });
   }
-  // How it is left: the floor in the pit, the frame outside, the pedestal and the arch empty. Also where a button tap jumps to.
+  // How it is left while the reels turn: nothing on the pedestal, and nobody under the arch
+  middle() {
+    this.glow = this.shaky = this.creak = 0;
+    this.map.visible = false;
+    this.man.armL.wrist.rotation.z = 0;
+    this.hold(this.gem, this.man.armL);
+    for (const b of this.bushes) {
+      b.hand = false;
+      b.goal = 0;
+    }
+    super.middle();
+  }
+  // And for good: the floor in the pit with the monster on it, the frame outside
   wreck() {
+    const { cat } = this;
     this.glow = this.shaky = this.creak = 0;
     for (const o of this.planks) if (!this.loose.some((b) => b.o === o)) o.position.copy(o.userData.home);
     for (const g of this.trail) g.o.visible = false;
@@ -830,6 +893,12 @@ export class Theft extends Play {
       this.loose.push({ o: drawer, y: 0, from: 0, vy: 0, low: -4.1 });
     }
     this.planks.forEach((o, i) => this.loose.some((b) => b.o === o) || this.plank(i));
-    this.settle();
+    this.put(cat, -84, 14, 0, -Math.PI / 2);
+    cat.root.rotation.x = 0;
+    cat.body.rotation.set(0, 0, 0);
+    cat.armL.rotation.set(-2.6, 0, -0.16);
+    cat.armR.rotation.set(-2.6, 0, 0.16);
+    this.dizzy ||= 1;
+    super.wreck();
   }
 }

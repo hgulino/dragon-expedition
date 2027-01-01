@@ -38,7 +38,7 @@ function step(dt) {
   tick(dt);
   reels.update(dt);
   game.stage.thump = reels.kick;
-  if (!game.stage.still) game.stage.update(dt);
+  game.stage.update(dt);
   fx.gust = game.stage.gust;
   setWind(game.stage.gust);
   fx.update(dt);

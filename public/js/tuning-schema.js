@@ -189,6 +189,7 @@ export const SCHEMA = {
   'radio.old': num('Bonus radio', 'How old the radio sounds (0 = clean)', 1, 0, 1.5, 0.05),
   'radio.hiss': num('Bonus radio', 'Radio static (x)', 1, 0, 4, 0.1),
   'sound.own': num('Sound', 'Your own music file (x)', 1.2, 0, 8, 0.1),
+  'sound.jungle': num('Sound', 'Opening music in the jungle, beside the other music (x)', 1.4, 0, 4, 0.1),
   'sound.wind': num('Sound', 'Wind and gusts loudness', 0.8, 0, 2, 0.05),
   'sound.life': num('Sound', 'Animals and place sounds loudness', 0.7, 0, 2, 0.05),
 
@@ -219,7 +220,7 @@ export const SCHEMA = {
 
   'scene.heroFirst': num(
     'Chang Wu + guardian',
-    'Tygurah and the Yeti stay hidden until the story before the bonus; the adventurer stands in front till then (0 = they are always there). From the next place on',
+    'Tygurah, the Yeti and Jun-Chi stay hidden until the story before the bonus; the adventurer stands in front till then (0 = they are always there). From the next place on',
     1,
     0,
     1,
@@ -228,9 +229,15 @@ export const SCHEMA = {
   'theft.speed': num('Stories: the gems', 'How fast the scenes play (x)', 1, 0.5, 3, 0.05),
   'theft.wide': num('Stories: the gems', 'Cinema picture: how many times as wide as high', 1.85, 1.2, 2.6, 0.05),
   'theft.roll': num('Stories: the gems', 'How far the picture tips over when Tygurah is first seen (degrees)', 30, -60, 60, 1),
-  'intro.ms': num('Stories: the gems', "The monster's card: how long it stays (ms, 0 = no card)", 2300, 0, 8000, 100),
-  'theft.dizzy': num('Stories: the gems', 'How much Tygurah and the Yeti sway when they are dizzy', 1, 0, 3, 0.05),
-  'theft.starsHigh': num('Stories: the gems', 'Stars: height on his head (1 = on top)', 1.06, 0.4, 1.3, 0.01),
+  'intro.ms': num(
+    'Stories: the gems',
+    "The monster's card when it first shows up: how long it stays (ms, 0 = no card)",
+    1700,
+    0,
+    8000,
+    100,
+  ),
+  'theft.dizzy': num('Stories: the gems', 'How much a monster sways when he sees stars', 1, 0, 3, 0.05),
 
   'flight.size': num('Everest airlift', 'Size of Dr. Kilroy and the balloon', 1, 0.5, 1.6, 0.02),
   'flight.high': num('Everest airlift', 'How high the basket hangs above the reels', 1.05, -1, 5, 0.05),

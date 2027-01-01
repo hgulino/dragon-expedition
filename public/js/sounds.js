@@ -189,6 +189,26 @@ export const SOUND = {
     p('punch2', 0.9, { rate: 0.6 });
     p('rocks_large_hit_01', 0.6);
   },
+  // the Passage of Jun-Chi (passage.js): the pedestal lets go, the stone table grinds round, slowly or faster and faster, the torch hits the pillar and comes off its hinge,
+  // and a torch in Jun-Chi's belly
+  click: (p) => {
+    p('lever_lego_02', 0.9);
+    p('lego_pad_depress', 0.9, { at: 0.06, wet: 0.2 });
+  },
+  table: (p, ms = 1500, rate = 0.8, to = rate) => {
+    p('stone_block_slide_lp', 0.85, { ms, rate, to, fade: 0.2, wet: 0.15 });
+    p('rumble_kali_worship', 0.4, { ms, fade: 0.3 });
+  },
+  gale: (p, ms = 2600) => p('wind_vortex_mono_lp', 0.7, { ms, rate: 0.9, to: 1.7, fade: 0.35 }),
+  klang: (p) => {
+    p('gong_hit_floor', 1, { rate: 1.25, wet: 0.3 });
+    p('sword_impact1', 0.7);
+    p('rocks_large_hit_01', 0.5, { wet: 0.2 });
+  },
+  ram: (p) => {
+    p('punch2', 1, { rate: 0.75 });
+    p('punch1', 0.6, { rate: 0.7 });
+  },
   // the Aero Nomad: a burst of gas, longer the harder he pulls
   burner: (p, n = 1) => {
     p('ij_fireignite', 0.3 + 0.25 * Math.min(1, n), { vary: 0.06 });
